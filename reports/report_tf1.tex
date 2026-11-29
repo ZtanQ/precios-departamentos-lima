@@ -16,7 +16,7 @@
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage{fancyhdr}
-\usepackage{microtype}
+\usepackage[expansion=false]{microtype}
 \usepackage{enumitem}
 \usepackage[hidelinks,colorlinks=true,linkcolor=blue!70!black,citecolor=blue!70!black,urlcolor=blue!70!black]{hyperref}
 
@@ -42,7 +42,7 @@ Docente: Carlos Fernando Montoya Cubas}
 \maketitle
 
 \begin{abstract}
-El presente informe documenta la versión integrada, refinada y desplegada del Trabajo Final (TF1) para la estimación de precios de oferta de departamentos residenciales en Lima Metropolitana, a partir de la base de datos abiertos del Banco Central de Reserva del Perú (BCRP, 1998--2026). Frente al primer avance (TP1), se introducen cuatro mejoras metodológicas y técnicas sustantivas: (i) la transición del modelado de precios totales hacia la estimación del valor unitario por metro cuadrado ($\text{precio\_m2} = \text{precio\_usd} / \text{superficie\_m2}$) con reconstrucción en dólares, estabilizando la varianza residual en propiedades disímiles; (ii) la incorporación de una técnica no supervisada de la segunda mitad del curso consistente en un \textit{Clustering Espacial de Submercados} ($K$-Means, $k=4$) e ingeniería de tipologías de habitabilidad sin fuga de datos; (iii) una optimización bayesiana sistemática con Optuna sobre un esquema de validación temporal triple out-of-time (2022--2026), culminando en un Ensamble Heterogéneo Calibrado de 5 modelos (CatBoost 28.1\%, Random Forest 21.7\%, LightGBM 22.1\%, XGBoost 27.4\%, Ridge 0.7\%); y (iv) un módulo profundo de interpretabilidad basada en teoría de juegos (TreeSHAP) y diagnóstico de colas de error. Evaluado sobre una partición de prueba ciega temporal de dos años (2024--2026, $N=25,042$), el ensamble final alcanza un Error Porcentual Mediano (\text{MedAPE}) de \textbf{11.11\%}, un MAE de \textbf{\$22,650} y un RMSE de \textbf{\$32,063}, superando con holgura a la regla empírica del mercado inmobiliario (MedAPE 14.90\%) y clasificando con éxito al \textbf{45.77\%} de los inmuebles dentro del margen estricto del $\pm 10\%$ de error. La solución se materializa en una aplicación interactiva en Streamlit conectada al pipeline serializado para cotizaciones en tiempo real.
+El presente informe documenta la versión integrada y refinada del Trabajo Final (TF1) para la estimación de precios de oferta de departamentos residenciales en Lima Metropolitana, a partir de la base de datos abiertos del Banco Central de Reserva del Perú (BCRP, 1998--2026). Frente al primer avance (TP1), se introducen cuatro mejoras metodológicas y técnicas sustantivas: (i) la transición del modelado de precios totales hacia la estimación del valor unitario por metro cuadrado ($\text{precio\_m2} = \text{precio\_usd} / \text{superficie\_m2}$) con reconstrucción en dólares, estabilizando la varianza residual en propiedades disímiles; (ii) la incorporación de una técnica no supervisada de la segunda mitad del curso consistente en un \textit{Clustering Espacial de Submercados} ($K$-Means, $k=4$) e ingeniería de tipologías de habitabilidad sin fuga de datos; (iii) una optimización bayesiana sistemática con Optuna sobre un esquema de validación temporal triple out-of-time (2022--2026), culminando en un Ensamble Heterogéneo Calibrado de 5 modelos (CatBoost 28.1\%, Random Forest 21.7\%, LightGBM 22.1\%, XGBoost 27.4\%, Ridge 0.7\%); y (iv) un módulo profundo de interpretabilidad basada en teoría de juegos (TreeSHAP) y diagnóstico de colas de error. Evaluado sobre una partición de prueba ciega temporal de dos años (2024--2026, $N=25,042$), el ensamble final alcanza un Error Porcentual Mediano (\text{MedAPE}) de \textbf{11.11\%}, un MAE de \textbf{\$22,650} y un RMSE de \textbf{\$32,063}, superando con holgura a la regla empírica del mercado inmobiliario (MedAPE 14.90\%) y clasificando con éxito al \textbf{45.77\%} de los inmuebles dentro del margen estricto del $\pm 10\%$ de error. La aplicación interactiva en Streamlit usa el pipeline serializado; el script de exportación del proyecto genera el bundle necesario para ejecutarla y publicarla.
 \end{abstract}
 
 \vspace{0.3cm}
@@ -51,7 +51,7 @@ El presente informe documenta la versión integrada, refinada y desplegada del T
 
 El Trabajo Final no constituye una simple extensión cosmética del TP1, sino una evolución fundamentada en la evidencia empírica obtenida tras el diagnóstico del primer avance. La Tabla~\ref{tab:evolucion_tp1_tf1} sintetiza los cambios obligatorios introducidos, sus motivaciones técnicas y su impacto comprobado.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \small
 \caption{Matriz de Evolución Técnica: Trabajo Parcial (TP1) frente a Trabajo Final (TF1).}
@@ -80,12 +80,12 @@ El Trabajo Final no constituye una simple extensión cosmética del TP1, sino un
 \section{Definición del Problema, Datos y Calidad}
 
 \subsection{Delimitación del Problema}
-La fijación del precio de oferta en Lima Metropolitana se realiza comúnmente mediante comparación heurística de anuncios contemporáneos del mismo distrito. Sin embargo, la heterogeneidad constructiva, los diferenciales de metraje y la dispersión entre zonas periféricas y consolidadas limitan la precisión de las reglas convencionales. El objetivo del proyecto consiste en predecir el **precio de oferta en dólares americanos** ($\text{precio\_usd}$) a partir del vector de atributos físicos y espaciales del inmueble, proporcionando al tasador un valor central y un intervalo empírico de negociación comercial ($\pm 11.1\%$).
+La fijación del precio de oferta en Lima Metropolitana se realiza comúnmente mediante comparación heurística de anuncios contemporáneos del mismo distrito. Sin embargo, la heterogeneidad constructiva, los diferenciales de metraje y la dispersión entre zonas periféricas y consolidadas limitan la precisión de las reglas convencionales. El objetivo del proyecto consiste en predecir el \textbf{precio de oferta en dólares americanos} ($\text{precio\_usd}$) a partir del vector de atributos físicos y espaciales del inmueble, proporcionando al tasador un valor central y un intervalo empírico de negociación ($\pm 11.1\%$).
 
 \subsection{Procedencia y Base Depurada}
 Los datos provienen de la Base Desagregada de Precios de Venta de Departamentos del Banco Central de Reserva del Perú (BCRP), compuesta originalmente por 119,980 anuncios trimestrales (1998--2026). Para el modelado contemporáneo se delimitó el estudio al período 2022-T1 a 2026-T1 (40,347 registros válidos en 22 distritos).
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Limpieza Auditada:} Retiro estricto de 1,155 duplicados exactos y 17 exclusiones manuales de precios anómalos documentadas con hash criptográfico en \texttt{reports/auditoria\_preparacion/decisiones\_precios.csv}.
+    \item \textbf{Limpieza Auditada:} Retiro de 1,155 duplicados exactos y 17 precios anómalos documentados con hash criptográfico en \url{reports/auditoria_preparacion/decisiones_precios.csv}.
     \item \textbf{Aislamiento Anti-Leakage:} Exclusión obligatoria de variables derivadas del precio en moneda nacional (\texttt{precio\_soles}, \texttt{precio\_soles\_2009}) e indicadores macroeconómicos contemporáneos (\texttt{tipo\_cambio}, \texttt{ipc}).
 \end{itemize}
 
@@ -98,21 +98,26 @@ En el modelado no supervisado, fijar el número de clusters $k$ de manera arbitr
     \item \textbf{Coeficiente de Silueta (\textit{Silhouette Score}):} Para particiones con relevancia operativa ($k \ge 3$), $k=4$ alcanza el pico máximo de cohesión interna y separación con \textbf{0.4765}, superando sensiblemente a $k=3$ (0.4191) y $k=6$ (0.4167).
 \end{enumerate}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{reports/figures/04_seleccion_optima_k_clustering.png}
+\IfFileExists{reports/figures/04_seleccion_optima_k_clustering.png}{%
+    \includegraphics[width=0.88\textwidth]{reports/figures/04_seleccion_optima_k_clustering.png}%
+}{%
+    \fbox{\parbox{0.84\textwidth}{\centering Figura no incluida en el repositorio: selección del número de clusters mediante codo, silueta e índice de Davies--Bouldin.}}
+}
 \caption{Evaluación sistemática de agrupamiento: Método del Codo (Inercia WCSS) y Coeficiente de Silueta para $k \in [2, 7]$. El codo y el pico multivariable confirman a $k=4$ como la partición óptima.}
 \label{fig:seleccion_k}
 \end{figure}
 
 Bajo esta partición óptima validada ($k=4$), los 22 distritos de Lima Metropolitana quedan categorizados en cuatro macro-submercados socio-inmobiliarios homogéneos, cuyos perfiles enriquecidos se resumen en la Tabla~\ref{tab:perfiles_submercados}:
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \small
+\setlength{\tabcolsep}{1pt}
 \caption{Perfiles Enriquecidos de los 4 Macro-Submercados Inmobiliarios Descubiertos por $K$-Means.}
 \label{tab:perfiles_submercados}
-\begin{tabularx}{\textwidth}{l c c c c c c c X}
+\begin{tabularx}{\textwidth}{l c c c c c c c >{\raggedright\arraybackslash}X}
 \toprule
 \textbf{Submercado} & \textbf{\#Dist.} & \textbf{\%Mkt} & \textbf{Precio USD} & \textbf{US\$/m²} & \textbf{m²} & \textbf{Antig.} & \textbf{Gar.} & \textbf{Distritos Integrantes} \\
 \midrule
@@ -127,9 +132,13 @@ Bajo esta partición óptima validada ($k=4$), los 22 distritos de Lima Metropol
 \end{tabularx}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.95\textwidth]{reports/figures/05_visualizacion_clusters_submercados.png}
+\IfFileExists{reports/figures/05_visualizacion_clusters_submercados.png}{%
+    \includegraphics[width=0.95\textwidth]{reports/figures/05_visualizacion_clusters_submercados.png}%
+}{%
+    \fbox{\parbox{0.90\textwidth}{\centering Figura no incluida en el repositorio: distribución de los distritos en los cuatro submercados inmobiliarios.}}
+}
 \caption{Visualización espacial de los 4 Macro-Submercados Inmobiliarios identificados por $K$-Means. Izquierda: Dispersión distrital en el plano físico (Mediana US\$/m² vs. Mediana Superficie). Derecha: Proyección en Componentes Principales (PCA) capturando la separación multivariada de los submercados.}
 \label{fig:visualizacion_clusters}
 \end{figure}
@@ -158,9 +167,9 @@ Para impedir que la selección de hiperparámetros contamine la evaluación fina
 \subsection{Calibración del Ensamble con Optuna}
 Se entrenó un benchmark de cinco algoritmos heterogéneos ajustados sobre $\log(1 + \text{US\$/m}^2)$:
 \begin{itemize}
-    \item \textbf{CatBoost Regressor:} Árboles simétricos (*oblivious trees*) optimizados con Optuna (\texttt{iterations=400}, \texttt{depth=7}, \texttt{lr=0.101}, \texttt{l2=6.22}).
-    \item \textbf{LightGBM Regressor:} Crecimiento por hojas (*leaf-wise*) con control de profundidad (\texttt{n\_estimators=400}, \texttt{num\_leaves=63}, \texttt{lr=0.08}).
-    \item \textbf{XGBoost Regressor:} Potenciación con regularización cuadrática Hessian (\texttt{n\_estimators=400}, \texttt{max\_depth=7}, \texttt{lr=0.08}, \texttt{reg\_lambda=6.0}).
+    \item \textbf{CatBoost Regressor:} Árboles simétricos (\textit{oblivious trees}), ajustados con Optuna: 400 iteraciones, profundidad 7, tasa de aprendizaje 0.101 y regularización $L_2=6.22$.
+    \item \textbf{LightGBM Regressor:} Crecimiento por hojas (\textit{leaf-wise}), con 400 estimadores, hasta 63 hojas y tasa de aprendizaje 0.08.
+    \item \textbf{XGBoost Regressor:} Potenciación con regularización de segundo orden; 400 estimadores, profundidad 7, tasa de aprendizaje 0.08 y $\lambda=6.0$.
     \item \textbf{Random Forest Regressor:} Embolsado de 100 árboles con profundidad máxima 16.
     \item \textbf{Ridge Regressor:} Regularización lineal $L_2$ con $\alpha=1.5$.
 \end{itemize}
@@ -175,12 +184,13 @@ Los pesos del ensamble se optimizaron en validación mediante 150 trials de Optu
 \subsection{Resultados Experimentales en Prueba Ciega (2024--2026)}
 La Tabla~\ref{tab:resultados_experimentales} expone el desempeño comparativo en dólares reales sobre las 25,042 observaciones de prueba ciega.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \small
 \caption{Resultados experimentales en Test Ciego Out-of-Time (2024-T1 a 2026-T1, $N=25,042$).}
 \label{tab:resultados_experimentales}
-\begin{tabular}{l c c c c c}
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X r r r r r}
 \toprule
 \textbf{Modelo / Estrategia} & \textbf{MAE (US\$)} & \textbf{RMSE (US\$)} & \textbf{MedAPE} & \textbf{MAPE} & \textbf{\% Error $\le 10\%$} \\
 \midrule
@@ -193,7 +203,7 @@ XGBoost (sobre m²) & \$22,946 & \$32,465 & 11.27\% & 14.13\% & 45.03\% \\
 CatBoost Optimizado (sobre m²) & \$22,722 & \$32,212 & 11.21\% & 13.97\% & 45.62\% \\
 \textbf{Ensamble Heterogéneo TF1 (5 Modelos)} & \textbf{\$22,650} & \textbf{\$32,063} & \textbf{11.11\%} & \textbf{13.95\%} & \textbf{45.77\%} \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 El ensamble heterogéneo reduce el error mediano comercial en 3.79 puntos porcentuales respecto a la regla tradicional de los tasadores (de 14.90\% a 11.11\%) y eleva la tasa de acierto comercial ($\le 10\%$ de error) al 45.77\%, disminuyendo simultáneamente el RMSE a \$32,063.
@@ -219,7 +229,7 @@ El análisis cuantitativo de los 50 casos con mayores residuos (\texttt{casos\_e
 
 Para cumplir el requisito obligatorio de despliegue utilizable fuera del notebook, se construyó una aplicación interactiva en \textbf{Streamlit} (\texttt{app.py}). La Figura~\ref{fig:arquitectura} ilustra el flujo integral desacoplado.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \fbox{\parbox{0.92\textwidth}{
 \centering \small
@@ -229,7 +239,7 @@ $\downarrow$\\
 $\downarrow$\\
 \textbf{Pipeline Scikit-Learn:} Imputación + Escalado Robusto + One-Hot Encoding\\
 $\downarrow$\\
-\textbf{Inferencia de Ensamble Calibrado:} $0.5796\,\text{CatBoost} + 0.3787\,\text{RF} + 0.0416\,\text{Ridge}$\\
+\textbf{Inferencia de Ensamble Calibrado:} $0.2815\,\text{CatBoost} + 0.2166\,\text{RF} + 0.0068\,\text{Ridge} + 0.2209\,\text{LightGBM} + 0.2743\,\text{XGBoost}$\\
 $\downarrow$\\
 \textbf{Reconstrucción Comercial:} $\hat{y}_{\text{USD}} = \hat{y}_{\text{m2}} \cdot \text{m}^2$ con Intervalo $\pm 11.1\%$\\
 $\downarrow$\\
@@ -239,9 +249,11 @@ $\downarrow$\\
 \label{fig:arquitectura}
 \end{figure}
 
-La aplicación es completamente funcional y se ejecuta en una sola línea de comando:
-\begin{lstlisting}[language=bash]
-streamlit run app.py
+La interfaz aplica un tema oscuro con acentos turquesa y presenta la salida en tarjetas con borde. La tarjeta principal destaca el precio de oferta estimado junto con su rango comercial de referencia; las tarjetas complementarias muestran el valor unitario, el submercado y la tipología del inmueble. En la pestaña de desempeño, otras tarjetas resumen el MAE, el RMSE, el MedAPE, la proporción de predicciones con error de hasta 10\% y las ponderaciones del ensamble.
+
+El bundle de inferencia se genera desde la raíz del repositorio mediante el script de exportación del modelo. Una vez creado, inicia la aplicación desde esa carpeta con el entorno virtual del proyecto:
+\begin{lstlisting}
+.\.venv\Scripts\python.exe -m streamlit run app.py
 \end{lstlisting}
 
 \section{Conclusiones, Limitaciones y Trabajo Futuro}
@@ -260,4 +272,3 @@ streamlit run app.py
 \end{enumerate}
 
 \end{document}
-
