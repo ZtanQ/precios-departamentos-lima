@@ -94,26 +94,44 @@ precios-departamentos-lima/
 
 ---
 
-## 5. Instalación y Ejecución Rápida
+## 5. Ejecutar la aplicación con Docker
 
-### Requisitos Previos
-* Python 3.10 a 3.12.
+### Requisitos
+
+- Git.
+- Docker Desktop en Windows/macOS o Docker Engine en Linux, iniciado y disponible desde la terminal.
+- No hace falta instalar Python ni crear un entorno virtual en la computadora: la imagen usa Python 3.13 e instala las versiones fijadas en `requirements.txt`.
+
+### Primera ejecución
+
+Clona el repositorio y construye la imagen desde su carpeta raíz:
 
 ```bash
-# 1. Clonar el repositorio
-git clone <URL-del-repositorio>
+git clone https://github.com/ZtanQ/precios-departamentos-lima.git
 cd precios-departamentos-lima
-
-# 2. Crear y activar entorno virtual
-python -m venv .venv
-source .venv/bin/activate       # En Linux/Mac
-# .venv\Scripts\activate        # En Windows
-
-# 3. Instalar dependencias
-pip install -r requirements.txt
+docker build -t lima-valor .
+docker run --rm --name lima-valor -p 8501:8501 lima-valor
 ```
 
+Abre <http://localhost:8501>. Para detener la aplicación, presiona `Ctrl+C` en la terminal.
+
+### Actualizar después de un `git pull`
+
+Si la aplicación está en ejecución, detenla con `Ctrl+C`. Desde la carpeta del repositorio, descarga los cambios y reconstruye la imagen:
+
+```bash
+git pull
+docker build -t lima-valor .
+```
+
+Después, vuelve a iniciar la aplicación con el comando `docker run` de la sección **Primera ejecución**.
+
+La imagen incluye `models/modelo_inmobiliario_tf1.joblib`; ese archivo debe estar en el repositorio para poder construirla. Si cambian el código, el modelo o las dependencias, vuelvan a ejecutar `docker build` antes de iniciar el contenedor.
+
 ### Reproducción Completa del Pipeline
+
+Esta sección es opcional y no se necesita para ejecutar la aplicación web. Los comandos de entrenamiento y análisis requieren Python 3.13 y las dependencias de `requirements.txt` disponibles en el entorno local.
+
 ```bash
 # Paso 1: Ejecutar pruebas unitarias
 python -m unittest discover -s tests
@@ -128,11 +146,26 @@ python scripts/ejecutar_experimentacion.py
 python scripts/analizar_interpretabilidad_errores.py
 ```
 
-### Iniciar la Aplicación Web (Streamlit)
+### Preparar y desplegar la aplicación
+
+La app necesita el bundle entrenado `models/modelo_inmobiliario_tf1.joblib`, que ya viene en el repositorio. Solo si se vuelve a entrenar el modelo o falta el artefacto, genéralo desde la raíz con Python 3.13 y las dependencias del proyecto instaladas:
+
 ```bash
-streamlit run app.py
+python scripts/generar_bundle_tf1.py
 ```
-*Se abrirá la aplicación interactiva en `http://localhost:8501` para tasar cualquier inmueble en vivo con explicaciones locales SHAP.*
+
+El script conserva la partición temporal del TF1, reentrena los cinco estimadores con los hiperparámetros fijados y usa los pesos de `reports/experimentos/configuracion_ensamble.json`. Registra las métricas sobre la prueba ciega y no ejecuta la búsqueda de Optuna ni el análisis SHAP del notebook.
+
+Comprueba que el bundle aparezca en `models/` y súbelo al repositorio junto con `app.py`, `src/`, `requirements.txt` y `.streamlit/config.toml`. El `.gitignore` permite versionar este artefacto específico. La app no carga el dataset de entrenamiento durante su ejecución.
+
+En [Streamlit Community Cloud](https://share.streamlit.io/), crea una app con estos valores:
+
+1. Repositorio: `ZtanQ/precios-departamentos-lima`.
+2. Rama: la que contiene los cambios publicados.
+3. Archivo principal: `app.py`.
+4. Versión de Python: 3.13, para coincidir con el entorno en el que se generó el bundle y con las dependencias fijadas.
+
+Community Cloud instalará las dependencias de `requirements.txt` y ejecutará la app desde la raíz del repositorio. Cada actualización publicada en GitHub se reflejará en el deploy.
 
 ---
 

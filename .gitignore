@@ -10,6 +10,14 @@ __pycache__/
 # Jupyter
 .ipynb_checkpoints/
 
+# Salidas auxiliares de LaTeX
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+
 # Datos: el Excel original pesa 65 MB; en el repo va la copia en Parquet
 data/raw/*.xlsx
 data/processed/*
@@ -18,6 +26,10 @@ data/processed/*
 # Modelos entrenados (se regeneran ejecutando los notebooks)
 models/*
 !models/.gitkeep
+!models/modelo_inmobiliario_tf1.joblib
+
+# Salidas de entrenamiento de CatBoost
+catboost_info/
 
 # Sistema operativo y editores
 .DS_Store
