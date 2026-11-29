@@ -56,7 +56,7 @@ El Trabajo Final no constituye una simple extensión cosmética del TP1, sino un
 \small
 \caption{Matriz de Evolución Técnica: Trabajo Parcial (TP1) frente a Trabajo Final (TF1).}
 \label{tab:evolucion_tp1_tf1}
-\begin{tabularx}{\textwidth}{l p{3.2cm} p{4.2cm} X}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}X}
 \toprule
 \textbf{Elemento} & \textbf{Estado TP1} & \textbf{Evolución TF1} & \textbf{Motivo Técnico / Evidencia} \\
 \midrule
@@ -91,7 +91,7 @@ Los datos provienen de la Base Desagregada de Precios de Venta de Departamentos 
 
 \section{Flujo Metodológico e Ingeniería de Características}
 
-\subsection{Selección y Justificación Sistemática del Número de Clusters ($K$)}
+\subsection{Selección y Justificación Sistemática del Número de Clusters (\texorpdfstring{$K$}{K})}
 En el modelado no supervisado, fijar el número de clusters $k$ de manera arbitraria o puramente intuitiva constituye una debilidad metodológica severa. Para garantizar fundamentación empírica y justificar por qué $k=4$ es la partición idónea, se evaluó sistemáticamente el espacio de particiones sobre el conjunto de entrenamiento para $k \in [2, 7]$ mediante dos criterios rectores:
 \begin{enumerate}
     \item \textbf{Método del Codo (Inercia intra-cluster / WCSS):} La reducción marginal de la inercia experimenta un punto de inflexión marcado en $k=4$ (caída de 19.12 a 13.48, reduciendo drásticamente la ganancia de varianza adicional para $k \ge 5$).
