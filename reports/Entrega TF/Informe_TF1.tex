@@ -1,0 +1,156 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,booktabs,tabularx}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Estimacion inmobiliaria en Lima}
+\rhead{\small CC209 -- TF1}
+\cfoot{\thepage}
+\newcommand{\figtf}[2]{\begin{figure}[htbp]\centering
+\IfFileExists{figuras/#1}{\includegraphics[width=.85\linewidth,height=.39\textheight,keepaspectratio]{figuras/#1}}{\fbox{\texttt{#1}}}
+\caption{#2}\par\smallskip{\footnotesize\textit{Nota.} Tomado de Reyna Alvarado et al. (2026).}\end{figure}}
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\Large Universidad Peruana de Ciencias Aplicadas\par}
+{\large Carrera de Ciencias de la Computación\par}
+\vspace{1.5cm}
+{\Large\bfseries TRABAJO FINAL (TF1)\par}
+\vspace{0.7cm}
+{\huge\bfseries Estimación del precio de oferta de departamentos en Lima Metropolitana\par}
+\vspace{1cm}
+{\large Curso: Data Mining Tools (CC209)\par Docente: Carlos Fernando Montoya Cubas\par}
+\vfill
+{\large Gabriel Alonzo Reyna Alvarado\par José Guillermo Melgar Puertas\par Guido Yair Abel Jeri Saldaña\par Piero Marcos Contreras Albornoz\par}
+\vfill
+Lima, 2026
+\end{titlepage}
+\begin{abstract}
+Estimamos el precio de oferta de departamentos como referencia inicial para revisión profesional. El ensamble de cinco modelos estima el valor unitario y lo multiplica por el área. En 25\,042 anuncios de prueba filtrados obtuvo un error porcentual absoluto mediano (MedAPE) de 11,11\%, frente a 14,90\% de la regla de mercado. El MAE fue US\$~22\,650 y el RMSE, US\$~32\,063.
+\end{abstract}
+\clearpage\tableofcontents\clearpage
+\section{Problema y alcance}
+La unidad de análisis es el anuncio de venta. La base del BCRP (Banco Central de Reserva del Perú [BCRP], s. f.) contiene 119\,980 registros históricos. El equipo delimitó el modelamiento a 2022-T1--2026-T1 por el contexto de pandemia y transición del mercado. La estimación representa el precio publicado. El precio de cierre, los acabados, el estado de conservación y la ubicación exacta no están disponibles para este análisis.
+
+\section{Evolución desde el TP1}
+\begin{tabularx}{\textwidth}{lXX}
+\toprule Aspecto & TP1 & TF1\\ \midrule
+Objetivo & Precio total en dólares & Precio en US\$/m$^2$ y reconstrucción en dólares\\
+Evaluación & Corte temporal entrenamiento/prueba & Ventanas separadas de entrenamiento, validación y prueba posterior\\
+Preparación & Deduplicación, reglas lógicas e IQR & Auditoría de 17 exclusiones, trazabilidad y máscaras por ventana\\
+Modelado & Regla de mercado y modelos individuales & K-means, características derivadas, Optuna y ensamble heterogéneo\\
+Entrega & Resultados en notebook & Experimentos, diagnósticos SHAP y código de interfaz Streamlit\\
+\bottomrule
+\end{tabularx}
+
+\section{Preparación y validación}
+De los 41\,523 anuncios del período se excluyeron 17 precios auditados, 1\,155 filas adicionales idénticas y cuatro anuncios de distritos con soporte insuficiente. La base previa a IQR contiene 40\,347 anuncios de 22 distritos. Se conservaron cuatro precios bajos auditados y cuatro pares que difieren en piso. Los faltantes de baños y antigüedad se tratan en el preprocesamiento ajustado con entrenamiento.
+
+\begin{center}
+\begin{tabular}{lrr}
+\toprule Etapa & Antes de IQR & Después de IQR\\ \midrule
+Entrenamiento 2022-T1--2023-T2 & 10\,061 & 10\,048\\
+Validación 2023-T3/T4 & 5\,132 & 5\,101\\
+Reentrenamiento 2022--2023 & 15\,193 & 15\,156\\
+Prueba 2024-T1--2026-T1 & 25\,154 & 25\,042\\ \bottomrule
+\end{tabular}
+\end{center}
+Los límites IQR se estiman en la ventana de entrenamiento correspondiente. La selección de filas de prueba utiliza el precio observado y condiciona las métricas a esa muestra. El período de prueba fue explorado durante el TP1. La evaluación por distrito debe considerar el cambio de composición. Surco pasa del 7,4\% de entrenamiento al 17,1\% de prueba y Miraflores del 9,7\% al 16,6\%, antes de IQR.
+
+\section{Técnica adicional y experimentación}
+K-means agrupa distritos en cuatro submercados a partir de perfiles aprendidos en entrenamiento. La revisión de inercia, silueta y Davies--Bouldin apoya la selección de \(k\). En inferencia se asigna el grupo por distrito usando el mapeo aprendido. El valor unitario observado sirve para formar perfiles históricos de entrenamiento y definir el objetivo. Un anuncio nuevo se procesa a partir de sus características disponibles.
+
+Optuna utiliza la validación temporal para comparar configuraciones y ajustar pesos. El ensamble guardado asigna CatBoost 28,15\%, Random Forest 21,66\%, Ridge 0,68\%, LightGBM 22,09\% y XGBoost 27,43\% (redondeados). La estimación final se reconstruye mediante
+\[
+\widehat{\mathrm{precio}}_{\mathrm{USD}} =
+\widehat{\mathrm{precio}}_{\mathrm{USD/m^2}}\ \mathrm{superficie}_{\mathrm{m^2}}.
+\]
+\subsection{Comparación trazable de configuraciones}
+La tabla se generó a partir del registro del equipo (Reyna Alvarado et al., 2026), publicado en \texttt{reports/experimentos/registro\_experimentos.csv}. Cada fila comparte el corte de validación 2023-T3/T4 y las métricas se miden en dólares reconstruidos. El ensamble mejora el MedAPE frente a CatBoost individual, aunque su RMSE de validación es ligeramente mayor. La selección depende de la métrica que se prioriza.
+
+\begin{center}
+\small
+\begin{tabular}{lrrrr}
+\toprule Alternativa & MedAPE val. & MedAPE prueba & MAE prueba & RMSE prueba\\\midrule
+Dummy mediana & 29,12\% & 28,89\% & 54\,905 & 73\,539\\
+Regla de mercado & 13,73\% & 14,90\% & 28\,585 & 38\,322\\
+Ridge & 11,38\% & 12,31\% & 24\,142 & 33\,531\\
+Random Forest & 10,30\% & 11,28\% & 23\,092 & 32\,675\\
+CatBoost optimizado & 10,16\% & 11,21\% & 22\,722 & 32\,212\\
+LightGBM & 10,35\% & 11,33\% & 22\,992 & 32\,518\\
+XGBoost & 10,30\% & 11,27\% & 22\,946 & 32\,465\\
+Ensamble & 9,97\% & 11,11\% & 22\,650 & 32\,063\\\bottomrule
+\end{tabular}
+\end{center}
+La configuración guardada de CatBoost utiliza 400 iteraciones, profundidad 7, tasa de aprendizaje 0,10116 y regularización L2 de 6,22145. El registro y el JSON de configuración documentan los resultados y los pesos del ajuste final.
+
+\subsection{Evidencia gráfica del agrupamiento}
+\figtf{clusters.png}{Distribución de los cuatro submercados en las variables distritales y en la proyección de componentes principales.}
+
+\section{Resultados y análisis de errores}
+\begin{center}
+\begin{tabular}{lrr}
+\toprule Métrica & Regla de mercado & Ensamble TF1\\ \midrule
+MedAPE & 14,90\% & 11,11\%\\
+MAE (US\$) & 28\,585 & 22\,650\\
+RMSE (US\$) & 38\,322 & 32\,063\\
+Error hasta 10\% & 34,49\% & 45,77\%\\ \bottomrule
+\end{tabular}
+\end{center}
+El ensamble reduce el MedAPE en 3,79 puntos porcentuales frente a la referencia. El 76,28\% de las predicciones presenta error de hasta el 20\%. Las cifras del ensamble provienen de las salidas versionadas del diagnóstico TF1 (Reyna Alvarado et al., 2026).
+
+TreeSHAP permite revisar la contribución de las características a las predicciones de CatBoost en la escala del modelo. La explicación se refiere a ese componente del ensamble. El diagnóstico conserva el contraste entre precio observado y predicho, los errores por segmento y las observaciones con mayores residuos. Acabados, vistas o condiciones especiales de venta son hipótesis para investigar en casos extremos, pues el conjunto no permite comprobarlas.
+
+\subsection{Evidencia global, local y por distrito}
+\figtf{shap_global.png}{TreeSHAP global de CatBoost. La amplitud horizontal describe la dispersión de los aportes en la escala del modelo.}
+\figtf{shap_local.png}{Explicación de un anuncio. El gráfico descompone la diferencia entre el valor base de CatBoost y su salida para ese caso.}
+\figtf{error_distrito.png}{Error porcentual mediano por distrito en la muestra de prueba filtrada.}
+El registro de casos extremos incluye un departamento de 138 m$^2$ en San Borja ofertado a US\$~71\,156 y estimado en US\$~265\,596. La sobreestimación fue de US\$~194\,440. Otro caso, de 131 m$^2$ en Miraflores, pasó de US\$~154\,000 observados a US\$~283\,415 estimados. Ambos casos muestran la importancia de revisar observaciones individuales junto con la métrica agregada. Los datos disponibles no permiten establecer si hubo una condición especial de venta.
+
+\section{Arquitectura, demostración y reproducción}
+\begin{center}
+\fbox{\shortstack{Fuente BCRP $\rightarrow$ limpieza y particiones $\rightarrow$ ingeniería y ensamble\\
+Artefacto ajustado $\rightarrow$ Streamlit $\rightarrow$ precio base y explicación local}}
+\end{center}
+El repositorio contiene el notebook TF1, las dependencias fijadas, las configuraciones de experimentación y los archivos de diagnóstico. El script \texttt{preparar\_validacion\_temporal.py} regenera la base con particiones y máscaras. La interfaz \texttt{app.py} requiere el artefacto local \texttt{modelo\_inmobiliario\_tf1.joblib}. En la copia revisada está pendiente generar y probar dicho artefacto. La demostración consiste en ingresar un caso y mostrar el precio total, el precio unitario y la explicación. La banda basada en el error mediano es una referencia orientativa.
+
+\section{Decisiones de herramientas}
+\begin{tabularx}{\textwidth}{l l X X}
+\toprule Necesidad & Elección & Alternativa & Justificación\\\midrule
+EDA & pandas y gráficos & Solo resumen global & Comparar distritos, períodos y colas de precio.\\
+Preparación & scikit-learn & Transformación manual & Ajustar imputación y codificación con entrenamiento.\\
+Modelamiento & Ensamble & CatBoost individual & Comparar combinación y modelo individual con el mismo corte.\\
+Experimentación & Optuna & Búsqueda en cuadrícula & Registrar configuraciones y optimizar con validación temporal.\\
+Interpretabilidad & TreeSHAP & Importancia por permutación & Revisar aportes globales y explicar una predicción de CatBoost.\\
+Despliegue & Streamlit & API con interfaz separada & Integrar entrada, predicción y visualización en una interfaz Python.\\\bottomrule
+\end{tabularx}
+
+\subsection{Secuencia de ejecución}
+Con Python 3.12 y el entorno del proyecto activo, ejecutar lo siguiente desde la raíz:
+\begin{verbatim}
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests
+python scripts/preparar_validacion_temporal.py
+python -m jupyter notebook notebooks/valoracion_inmobiliaria_tf1.ipynb
+\end{verbatim}
+El notebook contiene celdas de experimentación e interpretación y utiliza algunos resultados versionados. Una vez disponible el artefacto de inferencia, lanzar \verb|python -m streamlit run app.py|. La comprobación funcional requiere cargar el artefacto y obtener una predicción y su explicación en la interfaz.
+
+\section{Conclusiones y limitaciones}
+Los resultados respaldan el uso del modelo como referencia inicial dentro de la población evaluada. Su desempeño debe interpretarse considerando la cobertura distrital, los extremos excluidos y el filtrado por precio. La estimación requiere juicio profesional ante atributos ausentes. El trabajo futuro debe medir el desempeño en anuncios posteriores inéditos y evaluar el error por distrito y rango de precio con sus tamaños de muestra.
+
+\section*{Referencias}
+\addcontentsline{toc}{section}{Referencias}
+\begin{list}{}{\setlength{\leftmargin}{1.27cm}\setlength{\itemindent}{-1.27cm}\setlength{\itemsep}{0.8em}}
+\item Banco Central de Reserva del Per\'u. (s. f.). \textit{Base desagregada de precios de venta de departamentos} [Conjunto de datos]. \url{https://www.bcrp.gob.pe/estadisticas/indicador-de-precios-de-venta-de-departamentos.html}
+\item Reyna Alvarado, G. A., Melgar Puertas, J. G., Jeri Salda\~na, G. Y. A., \& Contreras Albornoz, P. M. (2026). \textit{Precios de departamentos en Lima} [Repositorio de c\'odigo y resultados]. GitHub. \url{https://github.com/ZtanQ/precios-departamentos-lima}
+\end{list}
+\end{document}
