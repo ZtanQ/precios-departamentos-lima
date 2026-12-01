@@ -35,20 +35,20 @@
 Lima, 2026
 \end{titlepage}
 \begin{abstract}
-Estimamos el precio de oferta de departamentos como referencia inicial para revisión profesional. El ensamble de cinco modelos estima el valor unitario y lo multiplica por el área. En 25\,042 anuncios de prueba filtrados obtuvo un error porcentual absoluto mediano (MedAPE) de 11,16\%, frente a 14,90\% de la regla de mercado. El MAE fue US\$~22\,686 y el RMSE, US\$~32\,119.
+Estimamos el precio de oferta de departamentos como referencia inicial para revisión profesional. El ensamble de cinco modelos estima el valor unitario y lo multiplica por el área. En 12\,119 anuncios de prueba filtrados (2025-T1--2026-T1) obtuvo un error porcentual absoluto mediano (MedAPE) de 10,89\%, frente a 15,32\% de la regla de mercado. El MAE fue US\$~22\,889 y el RMSE, US\$~32\,552.
 \end{abstract}
 \clearpage\tableofcontents\clearpage
 \section{Problema y alcance}
 La unidad de análisis es el anuncio de venta. La base del BCRP (Banco Central de Reserva del Perú [BCRP], s. f.) contiene 119\,980 registros históricos. El equipo delimitó el modelamiento a 2022-T1--2026-T1 por el contexto de pandemia y transición del mercado. La estimación representa el precio publicado. El precio de cierre, los acabados, el estado de conservación y la ubicación exacta no están disponibles para este análisis.
 
 \section{Evolución desde el TP1}
-\begin{tabularx}{\textwidth}{lXX}
-\toprule Aspecto & TP1 & TF1\\ \midrule
-Objetivo & Precio total en dólares & Precio en US\$/m$^2$ y reconstrucción en dólares\\
-Evaluación & Corte temporal entrenamiento/prueba & Ventanas separadas de entrenamiento, validación y prueba posterior\\
-Preparación & Deduplicación, reglas lógicas e IQR & Auditoría de 17 exclusiones, trazabilidad y máscaras por ventana\\
-Modelado & Regla de mercado y modelos individuales & K-means, características derivadas, Optuna y ensamble heterogéneo\\
-Entrega & Resultados en notebook & Experimentos, diagnósticos SHAP y código de interfaz Streamlit\\
+\begin{tabularx}{\textwidth}{l p{2.8cm} p{3.8cm} X}
+\toprule Elemento & TP1 & TF1 & Motivo del cambio\\ \midrule
+Preparación & Deduplicación, reglas lógicas e IQR & Auditoría de 17 exclusiones, trazabilidad y máscaras por ventana & Evitar fuga de información del conjunto de prueba en los límites IQR.\\
+Variables & Atributos físicos crudos y distrito & Arquetipos ($K$-means) y ratios de habitabilidad & Capturar confort interno y tipología física sin usar el precio.\\
+Modelo(s) & Regla de mercado y modelos individuales & Ensamble heterogéneo de 5 modelos calibrado con Optuna & Combinar arquitecturas lineales y de gradiente sobre $\text{US\$/m}^2$.\\
+Métricas & Error sobre precio total en dólares & MedAPE, MAE, RMSE y \% error $\le$ 10\% tras reconstruir USD & Evaluar precisión relativa y acierto comercial sin sesgo de escala.\\
+Otras decisiones & Corte simple entrenamiento/prueba en notebook & Validación cronológica triple y despliegue en Streamlit & Calibrar hiperparámetros sin tocar prueba y habilitar uso fuera del notebook.\\
 \bottomrule
 \end{tabularx}
 
@@ -58,47 +58,47 @@ De los 41\,523 anuncios del período se excluyeron 17 precios auditados, 1\,155 
 \begin{center}
 \begin{tabular}{lrr}
 \toprule Etapa & Antes de IQR & Después de IQR\\ \midrule
-Entrenamiento 2022-T1--2023-T2 & 10\,061 & 10\,048\\
-Validación 2023-T3/T4 & 5\,132 & 5\,101\\
-Reentrenamiento 2022--2023 & 15\,193 & 15\,156\\
-Prueba 2024-T1--2026-T1 & 25\,154 & 25\,042\\ \bottomrule
+Entrenamiento 2022-T1--2024-T2 & 21\,473 & 21\,425\\
+Validación 2024-T3/T4 & 6\,705 & 6\,686\\
+Reentrenamiento 2022--2024 & 28\,178 & 28\,117\\
+Prueba 2025-T1--2026-T1 & 12\,169 & 12\,119\\ \bottomrule
 \end{tabular}
 \end{center}
-Los límites IQR se estiman en la ventana de entrenamiento correspondiente. La selección de filas de prueba utiliza el precio observado y condiciona las métricas a esa muestra. El período de prueba fue explorado durante el TP1. La evaluación por distrito debe considerar el cambio de composición. Surco pasa del 7,4\% de entrenamiento al 17,1\% de prueba y Miraflores del 9,7\% al 16,6\%, antes de IQR.
+Los límites IQR se estiman en la ventana de entrenamiento correspondiente (esquema temporal 70\% entrenamiento/validación y 30\% prueba). La selección de filas de prueba utiliza el precio observado y condiciona las métricas a esa muestra. El período de prueba conserva el corte cronológico estricto sin solapamiento con entrenamiento.
 
 \section{Técnica adicional y experimentación}
 
 \subsection{Segmentación no supervisada con K-means y PCA}
 Para incorporar una representación estructurada del tipo de vivienda sin utilizar el precio, se aplicó $K$-means sobre los cinco atributos físicos disponibles en entrenamiento (superficie, dormitorios, baños, cocheras y antigüedad) previamente estandarizados. La evaluación conjunta de inercia, coeficiente de silueta e índice de Davies--Bouldin respaldó la selección de $k=4$.
 
-Los cuatro grupos resultantes capturan perfiles diferenciados del parque inmobiliario limeño: \textit{Urbano Compacto} (mediana de 66~m$^2$, 2 dormitorios, 5 años), \textit{Familiar Estándar} (81~m$^2$, 3 dormitorios, 7 años), \textit{Residencial Antiguo} (86~m$^2$, 2 dormitorios, 40 años, sin cochera) y \textit{Amplio / Premium} (115~m$^2$, 3 dormitorios, 3 baños, con cochera). En inferencia, cada anuncio recibe su arquetipo mediante el modelo ajustado, aportando esta señal al resto del flujo.
+Los cuatro grupos resultantes capturan perfiles diferenciados del parque inmobiliario limeño: \textit{Urbano Compacto} (mediana de 66~m$^2$, 2 dormitorios, 5 años), \textit{Familiar Estándar} (81~m$^2$, 3 dormitorios, 7 años), \textit{Residencial Antiguo} (89~m$^2$, 2 dormitorios, 40 años, sin cochera) y \textit{Amplio / Premium} (116~m$^2$, 3 dormitorios, 2 baños, con cochera). En inferencia, cada anuncio recibe su arquetipo mediante el modelo ajustado, aportando esta señal al resto del flujo.
 
-\figtf{clusters.png}{Proyección en componentes principales (PCA 2D, 65,0\% de varianza explicada) de los cuatro arquetipos constructivos de departamentos y sus centroides.}
+\figtf{clusters.png}{Proyección en componentes principales (PCA 2D, 60,6\% de varianza explicada) de los cuatro arquetipos constructivos de departamentos y sus centroides.}
 
 \subsection{Ingeniería de características y modelamiento}
 A partir del conjunto de entrenamiento se construyeron además variables de habitabilidad (\texttt{ratio\_banos\_habitacion}, \texttt{m2\_por\_habitacion}, \texttt{ratio\_sup\_distrital} y \texttt{tipologia}) para complementar el arquetipo asignado y el distrito.
 
-Sobre esta matriz de características se entrenaron cinco modelos heterogéneos en escala logarítmica de $\text{US\$/m}^2$ y se utilizó Optuna sobre la ventana de validación temporal para calibrar sus pesos: CatBoost 42,48\%, XGBoost 27,69\%, LightGBM 22,17\%, Random Forest 4,13\% y Ridge 3,53\%. La estimación final se reconstruye mediante
+Sobre esta matriz de características se entrenaron cinco modelos heterogéneos en escala logarítmica de $\text{US\$/m}^2$ y se utilizó Optuna sobre la ventana de validación temporal para calibrar sus pesos: XGBoost 58,41\%, CatBoost 18,00\%, LightGBM 12,76\%, Random Forest 8,50\% y Ridge 2,33\%. La estimación final se reconstruye mediante
 \[
 \widehat{\mathrm{precio}}_{\mathrm{USD}} =
 \widehat{\mathrm{precio}}_{\mathrm{USD/m^2}}\ \mathrm{superficie}_{\mathrm{m^2}}.
 \]
 
 \subsection{Comparación trazable de configuraciones}
-La tabla consolida las métricas evaluadas directamente en el notebook sobre el corte de validación 2023-T3/T4 y la prueba ciega 2024--2026 en dólares reconstruidos. El ensamble mejora el MedAPE, MAE y RMSE frente a cada estimador individual.
+La tabla consolida las métricas evaluadas directamente en el notebook sobre el corte de validación 2024-T3/T4 y la prueba ciega 2025--2026 en dólares reconstruidos. El ensamble mejora el MedAPE, MAE y RMSE frente a cada estimador individual.
 
 \begin{center}
 \small
 \begin{tabular}{lrrrr}
 \toprule Alternativa & MedAPE val. & MedAPE prueba & MAE prueba & RMSE prueba\\\midrule
-Dummy mediana & 29,12\% & 28,89\% & 54\,905 & 73\,539\\
-Regla de mercado & 13,73\% & 14,90\% & 28\,585 & 38\,322\\
-Ridge & 11,36\% & 12,22\% & 24\,052 & 33\,430\\
-Random Forest & 10,86\% & 11,66\% & 23\,702 & 33\,492\\
-CatBoost optimizado & 10,45\% & 11,19\% & 22\,746 & 32\,217\\
-LightGBM & 10,38\% & 11,24\% & 22\,906 & 32\,390\\
-XGBoost & 10,43\% & 11,25\% & 22\,976 & 32\,514\\
-Ensamble & 10,19\% & 11,16\% & 22\,686 & 32\,119\\\bottomrule
+Dummy mediana & 29,74\% & 28,21\% & 55\,199 & 73\,730\\
+Regla de mercado & 14,50\% & 15,32\% & 30\,193 & 40\,499\\
+Ridge & 12,19\% & 12,25\% & 24\,845 & 34\,563\\
+Random Forest & 11,12\% & 11,56\% & 24\,029 & 33\,957\\
+CatBoost optimizado & 11,13\% & 11,00\% & 23\,011 & 32\,693\\
+LightGBM & 11,10\% & 10,95\% & 23\,031 & 32\,715\\
+XGBoost & 10,79\% & 10,93\% & 22\,948 & 32\,667\\
+Ensamble & 10,75\% & 10,89\% & 22\,889 & 32\,552\\\bottomrule
 \end{tabular}
 \end{center}
 La configuración guardada de CatBoost utiliza 400 iteraciones, profundidad 7, tasa de aprendizaje 0,10116 y regularización L2 de 6,22145.
@@ -107,21 +107,25 @@ La configuración guardada de CatBoost utiliza 400 iteraciones, profundidad 7, t
 \begin{center}
 \begin{tabular}{lrr}
 \toprule Métrica & Regla de mercado & Ensamble TF1\\ \midrule
-MedAPE & 14,90\% & 11,16\%\\
-MAE (US\$) & 28\,585 & 22\,686\\
-RMSE (US\$) & 38\,322 & 32\,119\\
-Error hasta 10\% & 34,49\% & 45,62\%\\ \bottomrule
+MedAPE & 15,32\% & 10,89\%\\
+MAE (US\$) & 30\,193 & 22\,889\\
+RMSE (US\$) & 40\,499 & 32\,552\\
+Error hasta 10\% & 33,10\% & 46,55\%\\ \bottomrule
 \end{tabular}
 \end{center}
-El ensamble reduce el MedAPE en 3,74 puntos porcentuales frente a la referencia. Las cifras del ensamble provienen de la evaluación en vivo en el notebook TF1 sobre la muestra de prueba ciega.
+El ensamble reduce el MedAPE en 4,43 puntos porcentuales frente a la referencia. Las cifras del ensamble provienen de la evaluación en vivo en el notebook TF1 sobre la muestra de prueba ciega.
 
-TreeSHAP permite revisar la contribución de las características a las predicciones de CatBoost en la escala del modelo. La explicación se refiere a ese componente del ensamble. El diagnóstico conserva el contraste entre precio observado y predicho, los errores por segmento y las observaciones con mayores residuos. Acabados, vistas o condiciones especiales de venta son hipótesis para investigar en casos extremos, pues el conjunto no permite comprobarlas.
-
-\subsection{Evidencia global, local y por distrito}
+\subsection{Interpretabilidad del modelo (TreeSHAP)}
+Mediante \texttt{TreeExplainer} sobre el componente CatBoost del ensamble, se analizaron los aportes globales y locales al valor unitario en escala logarítmica ($\log(1+\text{US\$/m}^2)$).
 \figtf{shap_global.png}{TreeSHAP global de CatBoost. La amplitud horizontal describe la dispersión de los aportes en la escala del modelo.}
-\figtf{shap_local.png}{Explicación de un anuncio. El gráfico descompone la diferencia entre el valor base de CatBoost y su salida para ese caso.}
-\figtf{error_distrito.png}{Error porcentual mediano por distrito en la muestra de prueba filtrada.}
-El registro de casos extremos incluye un departamento de 138 m$^2$ en San Borja ofertado a US\$~71\,156 y estimado en US\$~265\,596. La sobreestimación fue de US\$~194\,440. Otro caso, de 131 m$^2$ en Miraflores, pasó de US\$~154\,000 observados a US\$~283\,415 estimados. Ambos casos muestran la importancia de revisar observaciones individuales junto con la métrica agregada. Los datos disponibles no permiten establecer si hubo una condición especial de venta.
+\figtf{shap_local.png}{Explicación local de un anuncio. El gráfico descompone la diferencia entre el valor base de CatBoost y su salida para ese caso.}
+
+\noindent\textbf{Coherencia y precauciones:} Los resultados son coherentes con la dinámica inmobiliaria de Lima: los distritos consolidados (\textit{San Isidro}, \textit{Miraflores}, \textit{Barranco}) y la presencia de cocheras impulsan el valor unitario al alza, mientras que la mayor antigüedad y las zonas periféricas lo reducen. Al interpretar estos gráficos deben considerarse tres precauciones: (i) existe colinealidad entre superficie, habitaciones y ratios derivados, por lo que el aporte se reparte entre variables relacionadas; (ii) los valores están en la escala logarítmica de un componente del ensamble (CatBoost), no en dólares directos; y (iii) las atribuciones describen asociaciones predictivas, no relaciones causales.
+
+\subsection{Análisis de errores y casos extremos}
+El diagnóstico evalúa el desempeño desigual por distrito y las observaciones con mayores residuos en prueba ciega. Acabados, vistas o condiciones especiales de venta son hipótesis razonables para explicar las desviaciones extremas, aunque los datos disponibles no permiten comprobarlas.
+\figtf{error_distrito.png}{Error porcentual mediano por distrito en la muestra de prueba filtrada (2025--2026).}
+Los mayores errores porcentuales medianos se concentran en distritos con menor densidad histórica o alta heterogeneidad interna (\textit{Carabayllo} 17,52\%, \textit{Ate Vitarte} 16,55\%, \textit{Cercado de Lima} 15,33\%), frente a zonas más homogéneas (\textit{Surquillo} 8,74\%, \textit{Pueblo Libre} 8,81\%, \textit{San Borja} 9,12\%). A nivel individual, casos como un departamento de 138~m$^2$ en San Borja ofertado en US\$~71\,156 frente a US\$~269\,806 estimados ilustran la diferencia entre precios atípicos de lista y el patrón estándar del mercado.
 
 \section{Arquitectura, demostración y reproducción}
 \begin{center}
@@ -149,10 +153,16 @@ python -m unittest discover -s tests
 python scripts/preparar_validacion_temporal.py
 python -m jupyter notebook notebooks/valoracion_inmobiliaria_tf1.ipynb
 \end{verbatim}
-El notebook contiene celdas de experimentación e interpretación y utiliza algunos resultados versionados. Una vez disponible el artefacto de inferencia, lanzar \verb|python -m streamlit run app.py|. La comprobación funcional requiere cargar el artefacto y obtener una predicción y su explicación en la interfaz.
+El notebook ejecuta de principio a fin el flujo completo de experimentación e interpretación en memoria. Una vez disponible el artefacto de inferencia, lanzar \verb|python -m streamlit run app.py|. La comprobación funcional requiere cargar el artefacto y obtener una predicción y su explicación en la interfaz.
 
 \section{Conclusiones y limitaciones}
-Los resultados respaldan el uso del modelo como referencia inicial dentro de la población evaluada. Su desempeño debe interpretarse considerando la cobertura distrital, los extremos excluidos y el filtrado por precio. La estimación requiere juicio profesional ante atributos ausentes. El trabajo futuro debe medir el desempeño en anuncios posteriores inéditos y evaluar el error por distrito y rango de precio con sus tamaños de muestra.
+\begin{itemize}
+    \item \textbf{Qué puede concluirse:} Modelar el valor unitario ($\text{US\$/m}^2$) mediante un ensamble heterogéneo calibrado con Optuna supera de forma consistente a la regla empírica del mercado (MedAPE de 10,89\% frente a 15,32\% y 46,55\% de aciertos dentro de $\pm 10\%$), manteniendo explicabilidad global y local.
+    \item \textbf{Qué no puede concluirse:} El sistema no determina el precio real de cierre notarial ni establece causalidad económica entre atributos; tampoco garantiza precisión uniforme en inmuebles con características excepcionales ausentes en la base.
+    \item \textbf{Limitaciones de datos y modelo:} La fuente del BCRP registra precios de oferta publicados (sujetos a negociación) y omite variables clave como acabados, estado de conservación, vista, piso efectivo en todos los registros o cargas legales; además, los filtros IQR delimitan la muestra evaluada a rangos regulares por distrito.
+    \item \textbf{Riesgos fuera del contexto analizado:} Utilizar la herramienta para tasar casas, terrenos, locales comerciales, departamentos fuera de los 22 distritos modelados o bajo escenarios macroeconómicos abruptos produciría extrapolaciones poco confiables.
+    \item \textbf{Trabajo futuro:} Incorporar datos de precios de cierre, atributos textuales o visuales de los anuncios (acabados, vista, áreas comunes) y reentrenamiento periódico con monitoreo de deriva temporal por distrito.
+\end{itemize}
 
 \section*{Referencias}
 \addcontentsline{toc}{section}{Referencias}

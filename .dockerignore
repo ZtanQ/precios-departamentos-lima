@@ -1,0 +1,21 @@
+.venv/
+venv/
+.git/
+__pycache__/
+*.py[cod]
+models/*.joblib
+data/processed/*.parquet
+data/raw/*.xlsx
+notebooks/
+reports/Entrega TF/
+reports/figures/
+reports/interpretabilidad_errores/
+reports/validacion_temporal/
+reports/experimentos/
+reports/*.tex
+reports/*.md
+reports/*.html
+reports/*.txt
+tests/
+catboost_info/
+

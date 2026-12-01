@@ -18,14 +18,14 @@ ARCHIVO_PARQUET = DATA_RAW / "precios_venta_bcrp_2026_1.parquet"
 # Semilla para que los resultados se repitan igual en todas las computadoras
 SEMILLA = 42
 
-# Separación temporal (propuesta; confirmar en equipo)
-ANIO_FIN_TRAIN = 2023      # entrenamiento: anuncios hasta 2023
-ANIO_INICIO_TEST = 2024    # evaluación: anuncios de 2024 en adelante
+# Separación temporal (corte 70/30: 2022-2024 vs 2025-2026-T1)
+ANIO_FIN_TRAIN = 2024      # entrenamiento: anuncios hasta 2024
+ANIO_INICIO_TEST = 2025    # evaluación: anuncios de 2025 en adelante
 
 # TF1: ordinal trimestral = año * 4 + trimestre - 1.
 TF1_INICIO = 2022 * 4
-TF1_FIN_AJUSTE = 2023 * 4 + 1  # 2023-T2, inclusive
-TF1_FIN_VALIDACION = 2023 * 4 + 3  # 2023-T4, inclusive
+TF1_FIN_AJUSTE = 2024 * 4 + 1  # 2024-T2, inclusive
+TF1_FIN_VALIDACION = 2024 * 4 + 3  # 2024-T4, inclusive
 TF1_FIN = 2026 * 4  # 2026-T1, inclusive
 
 # Variable objetivo

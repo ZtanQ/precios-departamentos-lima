@@ -122,8 +122,8 @@ ratio_ban_hab = df_inmueble_eng["ratio_banos_habitacion"].iloc[0]
 m2_hab = df_inmueble_eng["m2_por_habitacion"].iloc[0]
 ratio_sup_dist = df_inmueble_eng["ratio_sup_distrital"].iloc[0]
 
-# Intervalo comercial empírico validado en Test Ciego (MedAPE = 11.16%)
-error_medape = 0.1116
+# Intervalo comercial empírico validado en Test Ciego (MedAPE = 10.89%)
+error_medape = 0.1089
 usd_min = pred_usd * (1 - error_medape)
 usd_max = pred_usd * (1 + error_medape)
 m2_min = pred_m2 * (1 - error_medape)
@@ -141,7 +141,7 @@ with col_main_1:
     <div style="background: linear-gradient(135deg, #1f77b4 0%, #0d47a1 100%); padding: 22px; border-radius: 12px; color: white;">
         <span style="font-size: 13px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9;">Valor de Tasación Estimado</span>
         <h1 style="margin: 6px 0 2px 0; font-size: 38px; color: white; font-weight: 700;">US$ {:,.0f}</h1>
-        <span style="font-size: 13px; opacity: 0.95;">Banda comercial (±11.2%): <b>${:,.0f} - ${:,.0f}</b></span>
+        <span style="font-size: 13px; opacity: 0.95;">Banda comercial (±10.9%): <b>${:,.0f} - ${:,.0f}</b></span>
     </div>
     """.format(pred_usd, usd_min, usd_max), unsafe_allow_html=True)
 
@@ -308,17 +308,17 @@ with tab_mercado:
 # PESTAÑA 4: Benchmarking Técnico y Arquitectura
 with tab_tecnica:
     st.subheader("Benchmark de Modelos y Calibración del Ensamble")
-    st.markdown("Evaluación comparativa rigurosa en el **Conjunto de Prueba Ciego Temporal (2024–2026, N=25,042 anuncios)**:")
+    st.markdown("Evaluación comparativa rigurosa en el **Conjunto de Prueba Ciego Temporal (2025–2026, N=12,119 anuncios)**:")
     
     tabla_bench = pd.DataFrame([
-        {"Modelo": "Dummy Baseline (Mediana)", "MAE (US$)": "$54,905", "RMSE (US$)": "$73,539", "MedAPE": "28.89%", "Acierto <= 10%": "18.63%"},
-        {"Modelo": "Regla Empírica de Mercado (Tasador)", "MAE (US$)": "$28,585", "RMSE (US$)": "$38,322", "MedAPE": "14.90%", "Acierto <= 10%": "34.49%"},
-        {"Modelo": "Ridge Regressor (sobre m²)", "MAE (US$)": "$24,052", "RMSE (US$)": "$33,430", "MedAPE": "12.22%", "Acierto <= 10%": "41.85%"},
-        {"Modelo": "Random Forest (sobre m²)", "MAE (US$)": "$23,702", "RMSE (US$)": "$33,492", "MedAPE": "11.66%", "Acierto <= 10%": "43.94%"},
-        {"Modelo": "LightGBM (sobre m²)", "MAE (US$)": "$22,906", "RMSE (US$)": "$32,390", "MedAPE": "11.24%", "Acierto <= 10%": "45.29%"},
-        {"Modelo": "XGBoost (sobre m²)", "MAE (US$)": "$22,976", "RMSE (US$)": "$32,514", "MedAPE": "11.25%", "Acierto <= 10%": "45.11%"},
-        {"Modelo": "CatBoost Optimizado (sobre m²)", "MAE (US$)": "$22,746", "RMSE (US$)": "$32,217", "MedAPE": "11.19%", "Acierto <= 10%": "45.46%"},
-        {"Modelo": "Ensamble Heterogéneo TF1 (5 Modelos)", "MAE (US$)": "$22,686", "RMSE (US$)": "$32,119", "MedAPE": "11.16%", "Acierto <= 10%": "45.62%"}
+        {"Modelo": "Dummy Baseline (Mediana)", "MAE (US$)": "$55,199", "RMSE (US$)": "$73,730", "MedAPE": "28.21%", "Acierto <= 10%": "17.58%"},
+        {"Modelo": "Regla Empírica de Mercado (Tasador)", "MAE (US$)": "$30,193", "RMSE (US$)": "$40,499", "MedAPE": "15.32%", "Acierto <= 10%": "33.10%"},
+        {"Modelo": "Ridge Regressor (sobre m²)", "MAE (US$)": "$24,845", "RMSE (US$)": "$34,563", "MedAPE": "12.25%", "Acierto <= 10%": "41.99%"},
+        {"Modelo": "Random Forest (sobre m²)", "MAE (US$)": "$24,029", "RMSE (US$)": "$33,957", "MedAPE": "11.56%", "Acierto <= 10%": "44.25%"},
+        {"Modelo": "LightGBM (sobre m²)", "MAE (US$)": "$23,031", "RMSE (US$)": "$32,715", "MedAPE": "10.95%", "Acierto <= 10%": "46.21%"},
+        {"Modelo": "XGBoost (sobre m²)", "MAE (US$)": "$22,948", "RMSE (US$)": "$32,667", "MedAPE": "10.93%", "Acierto <= 10%": "46.46%"},
+        {"Modelo": "CatBoost Optimizado (sobre m²)", "MAE (US$)": "$23,011", "RMSE (US$)": "$32,693", "MedAPE": "11.00%", "Acierto <= 10%": "46.22%"},
+        {"Modelo": "Ensamble Heterogéneo TF1 (5 Modelos)", "MAE (US$)": "$22,889", "RMSE (US$)": "$32,552", "MedAPE": "10.89%", "Acierto <= 10%": "46.55%"}
     ])
     st.dataframe(tabla_bench, width="stretch", hide_index=True)
     

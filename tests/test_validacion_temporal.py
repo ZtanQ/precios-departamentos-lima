@@ -6,7 +6,7 @@ from src.validacion import dividir_temporal, construir_entrega, separar_xy
 
 def ejemplo():
     filas = []
-    for anio, trimestre in [(2022, 1), (2023, 2), (2023, 3), (2023, 4), (2024, 1), (2026, 1)]:
+    for anio, trimestre in [(2022, 1), (2024, 2), (2024, 3), (2024, 4), (2025, 1), (2026, 1)]:
         for i in range(12):
             filas.append(dict(fila_origen=len(filas), anio=anio, trimestre=trimestre,
                               distrito='Surco', superficie_m2=80., precio_usd=100000.+i*100,
@@ -27,7 +27,7 @@ class ValidacionTemporalTest(unittest.TestCase):
     def test_test_no_altera_filtro_seleccion(self):
         base = ejemplo()
         a = construir_entrega(base)
-        base.loc[base.anio.ge(2024), 'precio_usd'] = 1e10
+        base.loc[base.anio.ge(2025), 'precio_usd'] = 1e10
         b = construir_entrega(base)
         pd.testing.assert_series_equal(a.incluido_iqr_seleccion, b.incluido_iqr_seleccion)
         self.assertTrue(b.loc[b.particion.eq('prueba'), 'incluido_iqr_seleccion'].isna().all())
@@ -40,7 +40,7 @@ class ValidacionTemporalTest(unittest.TestCase):
     def test_cambio_validacion_no_cambia_mascara_train(self):
         base = ejemplo()
         a = construir_entrega(base)
-        base.loc[base.anio.eq(2023) & base.trimestre.ge(3), 'precio_usd'] = 1e10
+        base.loc[base.anio.eq(2024) & base.trimestre.ge(3), 'precio_usd'] = 1e10
         b = construir_entrega(base)
         train = a.particion.eq('entrenamiento')
         pd.testing.assert_series_equal(a.loc[train, 'incluido_iqr_seleccion'], b.loc[train, 'incluido_iqr_seleccion'])

@@ -4,9 +4,9 @@ No se entrenaron modelos. No se imputaron objetivos ni características.
 
                anuncios  distritos  anio_min  anio_max incluidos_iqr_seleccion  incluidos_iqr_final  banos_faltantes  antiguedad_faltante
 particion                                                                                                                                
-entrenamiento     10061         22      2022      2023                   10048                10051                1                    0
-validacion         5132         22      2023      2023                    5101                 5105                0                    1
-prueba            25154         22      2024      2026                    <NA>                25042                0                    0
+entrenamiento     21473         22      2022      2024                   21425                21427                1                    1
+validacion         6705         22      2024      2024                    6686                 6690                0                    0
+prueba            12169         22      2025      2026                    <NA>                12119                0                    0
 
 IQR selección ajustado solo en entrenamiento; máscara de prueba ausente intencionalmente.
 IQR final ajustado en 2022–2023 para reentrenamiento posterior a la selección.
