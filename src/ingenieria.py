@@ -1,14 +1,15 @@
 """Módulo de ingeniería de características y clustering inmobiliario para el TF1.
 
 Implementa:
-1. Selección y justificación técnica del número óptimo de clusters (k) mediante:
+1. Selección y justificación sistemática del número de clusters (k) mediante:
    - Método del Codo (Inercia intra-cluster / WCSS).
    - Coeficiente de Silueta (Silhouette Score).
    - Índice de Davies-Bouldin.
-2. Estimador scikit-learn compatible (ClusteringSubmercado) que:
-   - Aprende exclusivamente con el conjunto de entrenamiento (Cero Data Leakage).
-   - Puede evaluar automáticamente el k óptimo o recibirlo validado.
-   - Segmenta los distritos de Lima en macro-submercados económicos homogéneos.
+2. Estimador scikit-learn compatible (ClusteringArquetiposDepartamento) que:
+   - Aprende exclusivamente con las variables físicas intrínsecas de los departamentos
+     en el conjunto de entrenamiento (CERO Target Leakage: no utiliza precio ni variables derivadas de precio).
+   - Descubre arquetipos constructivos de vivienda en Lima Metropolitana (Familiar Estándar,
+     Urbano Compacto, Residencial Antiguo, Amplio / Premium).
 3. Estimador scikit-learn compatible (GeneradorCaracteristicasInmobiliarias):
    - Ratios de habitabilidad (baños/hab, m2/hab, ratio_sup_distrital, tipología).
 """
@@ -20,60 +21,64 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import silhouette_score, davies_bouldin_score
 
 
-class ClusteringSubmercado(BaseEstimator, TransformerMixin):
-    """Segmentación no supervisada de distritos en submercados de valor inmobiliario.
+class ClusteringArquetiposDepartamento(BaseEstimator, TransformerMixin):
+    """Segmentación no supervisada de departamentos en arquetipos constructivos de vivienda.
     
-    Aprende en fit() el perfil inmobiliario de cada distrito a partir de datos de entrenamiento
-    (mediana de US$/m2, mediana de superficie y mediana de antigüedad), estandariza estas
-    métricas y aplica K-Means.
+    Aprende en fit() la geometría y atributos físicos de los departamentos a partir de los datos
+    de entrenamiento utilizando exclusivamente variables físicas intrínsecas:
+    - superficie_m2
+    - habitaciones
+    - banos
+    - garajes
+    - antiguedad_anios
     
-    Si n_clusters='auto', ejecuta una búsqueda sistemática evaluando el Coeficiente de Silueta
-    y el Índice de Davies-Bouldin sobre k in [2, 7] y selecciona la partición que maximiza la
-    cohesión y separación de clusters con sentido de negocio.
+    Garantiza CERO Target Leakage: ninguna variable de precio o derivada del target interviene
+    en el agrupamiento ni en la transformación.
     """
+    
+    FEATURES_FISICAS = ["superficie_m2", "habitaciones", "banos", "garajes", "antiguedad_anios"]
     
     def __init__(self, n_clusters=4, random_state: int = 42):
         self.n_clusters = n_clusters
         self.random_state = random_state
         self.scaler = StandardScaler()
-        self.mapa_distrito_cluster_ = {}
-        self.cluster_defecto_ = "Cluster_0"
+        self.kmeans = None
+        self.medianas_imputacion_ = None
         self.perfil_clusters_ = None
         self.evaluacion_k_ = {}
         self.k_seleccionado_ = None
+        self.nombres_arquetipos_ = {
+            0: "Residencial_Antiguo",
+            1: "Urbano_Compacto",
+            2: "Familiar_Estandar",
+            3: "Amplio_Premium"
+        }
+
+    def _preparar_matriz(self, X: pd.DataFrame, es_fit: bool = False) -> np.ndarray:
+        df_sub = X[self.FEATURES_FISICAS].copy()
+        if es_fit:
+            self.medianas_imputacion_ = df_sub.median().to_dict()
+        df_sub = df_sub.fillna(self.medianas_imputacion_)
+        return df_sub.values
 
     def fit(self, X: pd.DataFrame, y=None):
-        df = X.copy()
-        if y is not None:
-            df["_precio"] = np.asarray(y, dtype=float)
-        elif "precio_usd" in df.columns:
-            df["_precio"] = df["precio_usd"].astype(float)
-        else:
-            raise ValueError("Se requiere 'precio_usd' (o vector y) para estimar los clusters distritales.")
-
-        df["_precio_m2"] = df["_precio"] / df["superficie_m2"]
-
-        # Agregación por distrito (solo distritos de entrenamiento)
-        stats = df.groupby("distrito").agg(
-            mediana_m2=("_precio_m2", "median"),
-            mediana_superficie=("superficie_m2", "median"),
-            mediana_antiguedad=("antiguedad_anios", "median")
-        ).fillna(0)
-
-        # Escalamiento de las características distritales
-        X_scaled = self.scaler.fit_transform(stats)
-        n_muestras = len(stats)
+        X_mat = self._preparar_matriz(X, es_fit=True)
+        X_scaled = self.scaler.fit_transform(X_mat)
+        
+        n_muestras = len(X_scaled)
         max_k_posible = min(7, n_muestras - 1)
-
-        # Búsqueda / Validación de k
+        
         if self.n_clusters == "auto":
-            mejor_k = 4 if max_k_posible >= 4 else 2
+            mejor_k = 4
             mejor_sil = -1.0
+            idx_sample = np.random.RandomState(self.random_state).choice(
+                n_muestras, min(5000, n_muestras), replace=False
+            )
             for k in range(2, max_k_posible + 1):
-                km_eval = KMeans(n_clusters=k, random_state=self.random_state, n_init=20)
+                km_eval = KMeans(n_clusters=k, random_state=self.random_state, n_init=10)
                 labels_eval = km_eval.fit_predict(X_scaled)
-                sil = silhouette_score(X_scaled, labels_eval)
-                db = davies_bouldin_score(X_scaled, labels_eval)
+                sil = silhouette_score(X_scaled[idx_sample], labels_eval[idx_sample])
+                db = davies_bouldin_score(X_scaled[idx_sample], labels_eval[idx_sample])
                 self.evaluacion_k_[k] = {
                     "inercia": km_eval.inertia_,
                     "silhouette": sil,
@@ -85,70 +90,66 @@ class ClusteringSubmercado(BaseEstimator, TransformerMixin):
             self.k_seleccionado_ = mejor_k
         else:
             self.k_seleccionado_ = min(int(self.n_clusters), max_k_posible)
+            idx_sample = np.random.RandomState(self.random_state).choice(
+                n_muestras, min(5000, n_muestras), replace=False
+            )
             for k in range(2, max_k_posible + 1):
-                km_eval = KMeans(n_clusters=k, random_state=self.random_state, n_init=20)
+                km_eval = KMeans(n_clusters=k, random_state=self.random_state, n_init=10)
                 labels_eval = km_eval.fit_predict(X_scaled)
                 self.evaluacion_k_[k] = {
                     "inercia": km_eval.inertia_,
-                    "silhouette": silhouette_score(X_scaled, labels_eval),
-                    "davies_bouldin": davies_bouldin_score(X_scaled, labels_eval)
+                    "silhouette": silhouette_score(X_scaled[idx_sample], labels_eval[idx_sample]),
+                    "davies_bouldin": davies_bouldin_score(X_scaled[idx_sample], labels_eval[idx_sample])
                 }
-
+                
         self.kmeans = KMeans(n_clusters=self.k_seleccionado_, random_state=self.random_state, n_init=20)
         self.kmeans.fit(X_scaled)
-
-        # Asignación de etiquetas descriptivas según valor de m2 promedio del cluster
-        stats["cluster_raw"] = self.kmeans.labels_
-        orden_clusters = stats.groupby("cluster_raw")["mediana_m2"].mean().sort_values(ascending=False).index.tolist()
         
-        # Nombres interpretativos según perfil socioeconómico y valor de suelo
-        nombres_semanticos = ["Lima_Top", "Lima_Moderna", "Lima_Centro_Tradicional", "Lima_Periferia_Norte"]
-        if len(orden_clusters) == 4:
-            mapa_orden = {raw: nombres_semanticos[i] for i, raw in enumerate(orden_clusters)}
-        else:
-            mapa_orden = {raw: f"Submercado_{i+1}" for i, raw in enumerate(orden_clusters)}
-        stats["cluster"] = stats["cluster_raw"].map(mapa_orden)
+        # Mapeo semántico de clusters por perfil de tamaño / antigüedad
+        labels_train = self.kmeans.labels_
+        df_perfil = pd.DataFrame(X_mat, columns=self.FEATURES_FISICAS)
+        df_perfil["cluster_raw"] = labels_train
         
-        self.mapa_distrito_cluster_ = stats["cluster"].to_dict()
-        self.perfil_clusters_ = stats.groupby("cluster")[["mediana_m2", "mediana_superficie", "mediana_antiguedad"]].mean().sort_values(by="mediana_m2", ascending=False)
-        self.cluster_defecto_ = stats["cluster"].value_counts().idxmax()
-
-        # Perfil inmobiliario enriquecido para interpretación exhaustiva de submercados
-        df["_submercado"] = df["distrito"].map(self.mapa_distrito_cluster_)
-        agg_enriquecido = {
-            "n_distritos": ("distrito", "nunique"),
-            "n_anuncios": ("_precio", "count"),
-            "pct_mercado": ("_precio", lambda x: round(len(x) / len(df) * 100, 1)),
-            "mediana_precio_usd": ("_precio", "median"),
-            "mediana_m2": ("_precio_m2", "median"),
-            "iqr_m2": ("_precio_m2", lambda x: round(x.quantile(0.75) - x.quantile(0.25), 1)),
-            "mediana_superficie": ("superficie_m2", "median"),
-            "mediana_antiguedad": ("antiguedad_anios", "median")
-        }
-        if "habitaciones" in df.columns:
-            agg_enriquecido["mediana_habitaciones"] = ("habitaciones", "median")
-        if "banos" in df.columns:
-            agg_enriquecido["mediana_banos"] = ("banos", "median")
-        if "garajes" in df.columns:
-            agg_enriquecido["mediana_garajes"] = ("garajes", "median")
-        agg_enriquecido["distritos"] = ("distrito", lambda x: ", ".join(sorted(x.unique())))
-
-        self.perfil_clusters_enriquecido_ = df.groupby("_submercado").agg(**agg_enriquecido).sort_values(by="mediana_m2", ascending=False)
-        self.perfil_clusters_enriquecido_.index.name = "submercado"
-
+        # Identificar arquetipos según mediana de antigüedad y superficie
+        # Cluster con antigüedad mediana > 20 -> Residencial Antiguo
+        # De los restantes: menor superficie -> Urbano Compacto, media -> Familiar Estándar, mayor -> Amplio Premium
+        res_med = df_perfil.groupby("cluster_raw")[self.FEATURES_FISICAS].median()
+        mapa_semantico = {}
+        c_antiguo = res_med["antiguedad_anios"].idxmax()
+        mapa_semantico[c_antiguo] = "Residencial_Antiguo"
+        
+        restantes = [c for c in range(self.k_seleccionado_) if c != c_antiguo]
+        orden_sup = res_med.loc[restantes, "superficie_m2"].sort_values().index.tolist()
+        
+        nombres_resto = ["Urbano_Compacto", "Familiar_Estandar", "Amplio_Premium"]
+        for i, c_idx in enumerate(orden_sup):
+            nombre = nombres_resto[i] if i < len(nombres_resto) else f"Arquetipo_{i+1}"
+            mapa_semantico[c_idx] = nombre
+            
+        self.mapa_semantico_ = mapa_semantico
+        df_perfil["arquetipo"] = df_perfil["cluster_raw"].map(self.mapa_semantico_)
+        self.perfil_clusters_ = df_perfil.groupby("arquetipo")[self.FEATURES_FISICAS].agg(["median", "mean", "count"])
+        
         return self
 
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
         X_out = X.copy()
-        X_out["submercado_cluster"] = X_out["distrito"].map(
-            self.mapa_distrito_cluster_
-        ).fillna(self.cluster_defecto_)
-
-        for col in ["_precio", "_precio_m2"]:
-            if col in X_out.columns:
-                X_out = X_out.drop(columns=[col])
-
+        X_mat = self._preparar_matriz(X_out, es_fit=False)
+        X_scaled = self.scaler.transform(X_mat)
+        
+        clusters_raw = self.kmeans.predict(X_scaled)
+        X_out["cluster_arquetipo"] = pd.Series(clusters_raw, index=X_out.index).map(
+            self.mapa_semantico_
+        ).fillna("Familiar_Estandar")
+        
+        # Alias retrocompatible para pipelines que esperen submercado_cluster
+        X_out["submercado_cluster"] = X_out["cluster_arquetipo"]
+        
         return X_out
+
+
+# Alias retrocompatible
+ClusteringSubmercado = ClusteringArquetiposDepartamento
 
 
 class GeneradorCaracteristicasInmobiliarias(BaseEstimator, TransformerMixin):

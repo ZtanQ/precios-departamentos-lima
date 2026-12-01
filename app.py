@@ -77,10 +77,10 @@ preprocesador = motor["preprocesador"]
 catboost_model = motor["catboost_model"]
 pesos = motor["pesos"]
 
-DISTRITOS = sorted(list(clusterer.mapa_distrito_cluster_.keys()))
+DISTRITOS = sorted(list(gen_features.medianas_sup_distrito_.keys()))
 
 # 3. Sidebar: Interfaz de Configuración del Inmueble
-st.sidebar.image("https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80", use_container_width=True)
+st.sidebar.image("https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80", width="stretch")
 st.sidebar.markdown("### 📍 Ubicación y Tipología")
 
 distrito_sel = st.sidebar.selectbox("Distrito", DISTRITOS, index=DISTRITOS.index("Miraflores") if "Miraflores" in DISTRITOS else 0)
@@ -116,14 +116,14 @@ df_inmueble_eng = gen_features.transform(clusterer.transform(df_inmueble))
 pred_usd = float(ensamble.predict(df_inmueble_eng)[0])
 pred_m2 = float(ensamble.predict_m2(df_inmueble_eng)[0])
 
-submercado = df_inmueble_eng["submercado_cluster"].iloc[0]
+arquetipo = df_inmueble_eng["cluster_arquetipo"].iloc[0]
 tipologia = df_inmueble_eng["tipologia"].iloc[0]
 ratio_ban_hab = df_inmueble_eng["ratio_banos_habitacion"].iloc[0]
 m2_hab = df_inmueble_eng["m2_por_habitacion"].iloc[0]
 ratio_sup_dist = df_inmueble_eng["ratio_sup_distrital"].iloc[0]
 
-# Intervalo comercial empírico validado en Test Ciego (MedAPE = 11.11%)
-error_medape = 0.1111
+# Intervalo comercial empírico validado en Test Ciego (MedAPE = 11.16%)
+error_medape = 0.1116
 usd_min = pred_usd * (1 - error_medape)
 usd_max = pred_usd * (1 + error_medape)
 m2_min = pred_m2 * (1 - error_medape)
@@ -141,7 +141,7 @@ with col_main_1:
     <div style="background: linear-gradient(135deg, #1f77b4 0%, #0d47a1 100%); padding: 22px; border-radius: 12px; color: white;">
         <span style="font-size: 13px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9;">Valor de Tasación Estimado</span>
         <h1 style="margin: 6px 0 2px 0; font-size: 38px; color: white; font-weight: 700;">US$ {:,.0f}</h1>
-        <span style="font-size: 13px; opacity: 0.95;">Banda comercial (±11.1%): <b>${:,.0f} - ${:,.0f}</b></span>
+        <span style="font-size: 13px; opacity: 0.95;">Banda comercial (±11.2%): <b>${:,.0f} - ${:,.0f}</b></span>
     </div>
     """.format(pred_usd, usd_min, usd_max), unsafe_allow_html=True)
 
@@ -155,19 +155,19 @@ with col_main_2:
     """.format(pred_m2, m2_min, m2_max), unsafe_allow_html=True)
 
 with col_main_3:
-    color_submercado = {
-        "Lima_Top": "#1f77b4",
-        "Lima_Moderna": "#2ca02c",
-        "Lima_Centro_Tradicional": "#ff7f0e",
-        "Lima_Periferia_Norte": "#d62728"
-    }.get(submercado, "#333")
+    color_arquetipo = {
+        "Familiar_Estandar": "#1f77b4",
+        "Urbano_Compacto": "#2ca02c",
+        "Residencial_Antiguo": "#ff7f0e",
+        "Amplio_Premium": "#9467bd"
+    }.get(arquetipo, "#333")
 
     st.markdown(f"""
     <div style="background: white; border: 1px solid #e0e0e0; padding: 22px; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
-        <span style="font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px;">Segmentación Urbana y Producto</span>
+        <span style="font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px;">Arquetipo y Segmento</span>
         <div style="margin: 8px 0;">
-            <span style="background-color: {color_submercado}20; color: {color_submercado}; padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 14px;">
-                {submercado.replace('_', ' ')}
+            <span style="background-color: {color_arquetipo}20; color: {color_arquetipo}; padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 14px;">
+                {arquetipo.replace('_', ' ')}
             </span>
         </div>
         <span style="font-size: 13px; color: #555;">Tipología: <b>{tipologia.replace('_', ' ')}</b></span><br>
@@ -178,10 +178,10 @@ with col_main_3:
 st.markdown("<br>", unsafe_allow_html=True)
 
 # 5. Pestañas de Análisis Especializado
-tab_shap, tab_comparador, tab_mercado, tab_tecnica = st.tabs([
-    "🔍 Descomposición Hedónica (SHAP)",
+tab_comparador, tab_shap, tab_mercado, tab_tecnica = st.tabs([
     "⚖️ Análisis de Sensibilidad y Simulador",
-    "🏙️ Radiografía del Submercado",
+    "🔍 Descomposición Hedónica (SHAP)",
+    "🏙️ Arquetipos Constructivos",
     "📐 Arquitectura y Benchmarking"
 ])
 
@@ -199,7 +199,8 @@ with tab_shap:
     clean_feature_names = [
         name.replace("num__", "").replace("cat__", "")
             .replace("distrito_", "Distrito: ")
-            .replace("submercado_cluster_", "Submercado: ")
+            .replace("submercado_cluster_", "Arquetipo: ")
+            .replace("cluster_arquetipo_", "Arquetipo: ")
             .replace("tipologia_", "Tipología: ")
         for name in feature_names
     ]
@@ -221,7 +222,7 @@ with tab_shap:
     with col_interp:
         st.markdown("#### Factores Más Determinantes")
         st.markdown(f"""
-        - **Localización ({distrito_sel}):** Se ubica en el macro-submercado **{submercado.replace('_', ' ')}**, aportando un efecto geográfico dominante sobre el precio de suelo.
+        - **Localización y Arquetipo ({distrito_sel}):** Clasifica en el arquetipo físico **{arquetipo.replace('_', ' ')}** dentro de *{distrito_sel}*.
         - **Amplitud Habitable:** Con **{m2_hab:.1f} m² por habitación**, clasifica como *{tipologia.replace('_', ' ')}*.
         - **Antigüedad:** Inmueble con **{antiguedad_sel} años**, aplicando una depreciación física estándar sobre el valor unitario.
         - **Confort Sanitario:** Proporción de **{ratio_ban_hab:.1f} baños por habitación**, capturando el valor agregado de baños incorporados.
@@ -279,29 +280,30 @@ with tab_comparador:
         )
         st.caption(f"Eliminando la depreciación de {antiguedad_sel} años")
 
-# PESTAÑA 3: Radiografía del Submercado
+# PESTAÑA 3: Arquetipos Constructivos
 with tab_mercado:
-    st.subheader(f"Macro-Submercado: {submercado.replace('_', ' ')}")
-    st.markdown("Perfil estructural del submercado determinado de forma no supervisada por $K$-Means ($k=4$) sobre los datos del BCRP:")
+    st.subheader(f"Arquetipo Constructivo: {arquetipo.replace('_', ' ')}")
+    st.markdown("Perfiles físicos descubiertos por $K$-Means ($k=4$) sin utilizar precios (cero *target leakage*) sobre los datos de entrenamiento:")
     
-    perfil_df = clusterer.perfil_clusters_enriquecido_.copy()
-    display_perfil = perfil_df.rename(columns={
-        "n_distritos": "N° Distritos",
-        "n_anuncios": "Volumen Anuncios",
-        "pct_mercado": "% Oferta de Mercado",
-        "mediana_precio_usd": "Precio Mediano (USD)",
-        "mediana_m2": "Mediana US$/m²",
-        "iqr_m2": "Dispersión IQR (US$/m²)",
-        "mediana_superficie": "Superficie Mediana",
-        "mediana_antiguedad": "Antigüedad Mediana",
-        "distritos": "Distritos Integrantes"
+    perfil_raw = clusterer.perfil_clusters_.copy()
+    # Aplanar columnas multi-índice (variable, estadística) para visualización limpia
+    tabla_arq = pd.DataFrame({
+        "Superficie Mediana (m²)": perfil_raw[("superficie_m2", "median")].round(1),
+        "Habitaciones (Mediana)": perfil_raw[("habitaciones", "median")].round(1),
+        "Baños (Mediana)": perfil_raw[("banos", "median")].round(1),
+        "Cocheras (Mediana)": perfil_raw[("garajes", "median")].round(1),
+        "Antigüedad Mediana (años)": perfil_raw[("antiguedad_anios", "median")].round(1),
+        "Departamentos en Train": perfil_raw[("superficie_m2", "count")].astype(int)
     })
+    tabla_arq.index = [idx.replace("_", " ") for idx in tabla_arq.index]
     
-    st.dataframe(display_perfil, use_container_width=True)
+    st.dataframe(tabla_arq, width="stretch")
     
-    # Resaltar distritos del mismo submercado
-    distritos_grupo = [d.strip() for d in perfil_df.loc[submercado, "distritos"].split(",")]
-    st.info(f"**Distritos que comparten este mismo perfil socio-espacial:** {', '.join(distritos_grupo)}")
+    st.info(
+        f"**Tu inmueble pertenece al arquetipo `{arquetipo.replace('_', ' ')}`**, "
+        f"con {superficie_sel} m², {habitaciones_sel} dormitorios, {banos_sel:.1f} baños, "
+        f"{garajes_sel} cochera(s) y {antiguedad_sel} años de antigüedad."
+    )
 
 # PESTAÑA 4: Benchmarking Técnico y Arquitectura
 with tab_tecnica:
@@ -309,16 +311,16 @@ with tab_tecnica:
     st.markdown("Evaluación comparativa rigurosa en el **Conjunto de Prueba Ciego Temporal (2024–2026, N=25,042 anuncios)**:")
     
     tabla_bench = pd.DataFrame([
-        {"Modelo": "Dummy Baseline (Mediana)", "MAE (US$)": "$54,905", "RMSE (US$)": "$73,539", "MedAPE": "28.89%", "Acierto <= 10%": "18.6%"},
-        {"Modelo": "Regla Empírica de Mercado (Tasador)", "MAE (US$)": "$28,585", "RMSE (US$)": "$38,322", "MedAPE": "14.90%", "Acierto <= 10%": "34.5%"},
-        {"Modelo": "Ridge Regressor (sobre m²)", "MAE (US$)": "$24,142", "RMSE (US$)": "$33,531", "MedAPE": "12.31%", "Acierto <= 10%": "41.6%"},
-        {"Modelo": "Random Forest (sobre m²)", "MAE (US$)": "$23,092", "RMSE (US$)": "$32,675", "MedAPE": "11.28%", "Acierto <= 10%": "45.5%"},
-        {"Modelo": "LightGBM (sobre m²)", "MAE (US$)": "$22,992", "RMSE (US$)": "$32,518", "MedAPE": "11.33%", "Acierto <= 10%": "45.0%"},
-        {"Modelo": "XGBoost (sobre m²)", "MAE (US$)": "$22,946", "RMSE (US$)": "$32,465", "MedAPE": "11.27%", "Acierto <= 10%": "45.0%"},
-        {"Modelo": "CatBoost Optimizado (sobre m²)", "MAE (US$)": "$22,722", "RMSE (US$)": "$32,212", "MedAPE": "11.21%", "Acierto <= 10%": "45.6%"},
-        {"Modelo": "Ensamble Heterogéneo TF1 (5 Modelos)", "MAE (US$)": "$22,650", "RMSE (US$)": "$32,063", "MedAPE": "11.11%", "Acierto <= 10%": "45.77%"}
+        {"Modelo": "Dummy Baseline (Mediana)", "MAE (US$)": "$54,905", "RMSE (US$)": "$73,539", "MedAPE": "28.89%", "Acierto <= 10%": "18.63%"},
+        {"Modelo": "Regla Empírica de Mercado (Tasador)", "MAE (US$)": "$28,585", "RMSE (US$)": "$38,322", "MedAPE": "14.90%", "Acierto <= 10%": "34.49%"},
+        {"Modelo": "Ridge Regressor (sobre m²)", "MAE (US$)": "$24,052", "RMSE (US$)": "$33,430", "MedAPE": "12.22%", "Acierto <= 10%": "41.85%"},
+        {"Modelo": "Random Forest (sobre m²)", "MAE (US$)": "$23,702", "RMSE (US$)": "$33,492", "MedAPE": "11.66%", "Acierto <= 10%": "43.94%"},
+        {"Modelo": "LightGBM (sobre m²)", "MAE (US$)": "$22,906", "RMSE (US$)": "$32,390", "MedAPE": "11.24%", "Acierto <= 10%": "45.29%"},
+        {"Modelo": "XGBoost (sobre m²)", "MAE (US$)": "$22,976", "RMSE (US$)": "$32,514", "MedAPE": "11.25%", "Acierto <= 10%": "45.11%"},
+        {"Modelo": "CatBoost Optimizado (sobre m²)", "MAE (US$)": "$22,746", "RMSE (US$)": "$32,217", "MedAPE": "11.19%", "Acierto <= 10%": "45.46%"},
+        {"Modelo": "Ensamble Heterogéneo TF1 (5 Modelos)", "MAE (US$)": "$22,686", "RMSE (US$)": "$32,119", "MedAPE": "11.16%", "Acierto <= 10%": "45.62%"}
     ])
-    st.dataframe(tabla_bench, use_container_width=True, hide_index=True)
+    st.dataframe(tabla_bench, width="stretch", hide_index=True)
     
     st.markdown("#### Ponderaciones del Ensamble Calibradas con Optuna")
     col_w1, col_w2, col_w3, col_w4, col_w5 = st.columns(5)

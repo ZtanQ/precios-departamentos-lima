@@ -27,3 +27,12 @@ Thumbs.db
 
 #Entorno virtual en caso de uso
 .venv/
+
+# Logs de entrenamiento y temporales
+catboost_info/
+*/catboost_info/
+*.log
+*.aux
+*.out
+*.toc
+*.synctex.gz
