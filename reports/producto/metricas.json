@@ -1,0 +1,307 @@
+{
+  "entrenamiento": {
+    "anuncios": 28117,
+    "desde": "2022-T1",
+    "hasta": "2024-T4"
+  },
+  "prueba": {
+    "anuncios": 12119,
+    "desde": "2025-T1",
+    "hasta": "2026-T1"
+  },
+  "cobertura_objetivo_pct": 80,
+  "calibracion_vigente": {
+    "factor": 1.0852,
+    "bajo": 0.863,
+    "alto": 1.3557,
+    "n": 2144,
+    "trimestre": "2026-T1"
+  },
+  "regla_simple": {
+    "anuncios": 12119,
+    "mae_usd": 30193,
+    "error_mediano_pct": 15.32,
+    "dentro_10_pct": 33.1,
+    "sesgo_mediano_pct": 3.97
+  },
+  "modelo_sin_ajuste": {
+    "anuncios": 12119,
+    "mae_usd": 22889,
+    "error_mediano_pct": 10.89,
+    "dentro_10_pct": 46.51,
+    "sesgo_mediano_pct": 3.74
+  },
+  "modelo_con_ajuste": {
+    "anuncios": 12119,
+    "mae_usd": 22246,
+    "error_mediano_pct": 10.43,
+    "dentro_10_pct": 48.23,
+    "sesgo_mediano_pct": 1.67,
+    "cobertura_pct": 79.2
+  },
+  "por_trimestre": {
+    "2025-T1": {
+      "sin_ajuste": {
+        "anuncios": 2619,
+        "mae_usd": 20859,
+        "error_mediano_pct": 10.31,
+        "dentro_10_pct": 48.61,
+        "sesgo_mediano_pct": 0.87
+      },
+      "con_ajuste": {
+        "anuncios": 2619,
+        "mae_usd": 20871,
+        "error_mediano_pct": 10.37,
+        "dentro_10_pct": 48.26,
+        "sesgo_mediano_pct": 1.0,
+        "cobertura_pct": 81.6
+      }
+    },
+    "2025-T2": {
+      "sin_ajuste": {
+        "anuncios": 2500,
+        "mae_usd": 21646,
+        "error_mediano_pct": 10.14,
+        "dentro_10_pct": 49.52,
+        "sesgo_mediano_pct": 2.14
+      },
+      "con_ajuste": {
+        "anuncios": 2500,
+        "mae_usd": 21540,
+        "error_mediano_pct": 10.03,
+        "dentro_10_pct": 49.92,
+        "sesgo_mediano_pct": 1.25,
+        "cobertura_pct": 78.3
+      }
+    },
+    "2025-T3": {
+      "sin_ajuste": {
+        "anuncios": 2874,
+        "mae_usd": 22432,
+        "error_mediano_pct": 10.48,
+        "dentro_10_pct": 47.81,
+        "sesgo_mediano_pct": 3.52
+      },
+      "con_ajuste": {
+        "anuncios": 2874,
+        "mae_usd": 22031,
+        "error_mediano_pct": 10.2,
+        "dentro_10_pct": 49.27,
+        "sesgo_mediano_pct": 1.35,
+        "cobertura_pct": 80.0
+      }
+    },
+    "2025-T4": {
+      "sin_ajuste": {
+        "anuncios": 1982,
+        "mae_usd": 23871,
+        "error_mediano_pct": 11.47,
+        "dentro_10_pct": 44.65,
+        "sesgo_mediano_pct": 5.51
+      },
+      "con_ajuste": {
+        "anuncios": 1982,
+        "mae_usd": 23025,
+        "error_mediano_pct": 10.85,
+        "dentro_10_pct": 46.82,
+        "sesgo_mediano_pct": 1.93,
+        "cobertura_pct": 76.9
+      }
+    },
+    "2026-T1": {
+      "sin_ajuste": {
+        "anuncios": 2144,
+        "mae_usd": 26526,
+        "error_mediano_pct": 12.64,
+        "dentro_10_pct": 40.44,
+        "sesgo_mediano_pct": 8.52
+      },
+      "con_ajuste": {
+        "anuncios": 2144,
+        "mae_usd": 24319,
+        "error_mediano_pct": 10.98,
+        "dentro_10_pct": 46.13,
+        "sesgo_mediano_pct": 2.85,
+        "cobertura_pct": 78.7
+      }
+    }
+  },
+  "por_distrito": {
+    "Ate Vitarte": {
+      "anuncios": 248,
+      "mae_usd": 20238,
+      "error_mediano_pct": 15.99,
+      "dentro_10_pct": 29.84,
+      "sesgo_mediano_pct": 1.53,
+      "cobertura_pct": 63.3
+    },
+    "Barranco": {
+      "anuncios": 434,
+      "mae_usd": 27483,
+      "error_mediano_pct": 11.52,
+      "dentro_10_pct": 43.09,
+      "sesgo_mediano_pct": 2.82,
+      "cobertura_pct": 73.7
+    },
+    "Bellavista": {
+      "anuncios": 62,
+      "mae_usd": 13096,
+      "error_mediano_pct": 11.05,
+      "dentro_10_pct": 41.94,
+      "sesgo_mediano_pct": -1.0,
+      "cobertura_pct": 79.0
+    },
+    "Breña": {
+      "anuncios": 164,
+      "mae_usd": 14857,
+      "error_mediano_pct": 11.31,
+      "dentro_10_pct": 43.29,
+      "sesgo_mediano_pct": 5.02,
+      "cobertura_pct": 71.3
+    },
+    "Carabayllo": {
+      "anuncios": 36,
+      "mae_usd": 12421,
+      "error_mediano_pct": 18.84,
+      "dentro_10_pct": 30.56,
+      "sesgo_mediano_pct": 2.81,
+      "cobertura_pct": 55.6
+    },
+    "Cercado de Lima": {
+      "anuncios": 326,
+      "mae_usd": 17845,
+      "error_mediano_pct": 14.35,
+      "dentro_10_pct": 36.2,
+      "sesgo_mediano_pct": 5.63,
+      "cobertura_pct": 66.0
+    },
+    "Chorrillos": {
+      "anuncios": 367,
+      "mae_usd": 15284,
+      "error_mediano_pct": 10.05,
+      "dentro_10_pct": 49.59,
+      "sesgo_mediano_pct": 0.25,
+      "cobertura_pct": 74.7
+    },
+    "Comas": {
+      "anuncios": 134,
+      "mae_usd": 9621,
+      "error_mediano_pct": 11.8,
+      "dentro_10_pct": 40.3,
+      "sesgo_mediano_pct": -3.64,
+      "cobertura_pct": 74.6
+    },
+    "Jesús María": {
+      "anuncios": 582,
+      "mae_usd": 18982,
+      "error_mediano_pct": 9.61,
+      "dentro_10_pct": 52.06,
+      "sesgo_mediano_pct": 6.02,
+      "cobertura_pct": 81.8
+    },
+    "La Molina": {
+      "anuncios": 389,
+      "mae_usd": 22079,
+      "error_mediano_pct": 12.72,
+      "dentro_10_pct": 40.87,
+      "sesgo_mediano_pct": -3.31,
+      "cobertura_pct": 72.5
+    },
+    "La Perla": {
+      "anuncios": 71,
+      "mae_usd": 13846,
+      "error_mediano_pct": 10.73,
+      "dentro_10_pct": 45.07,
+      "sesgo_mediano_pct": -0.73,
+      "cobertura_pct": 73.2
+    },
+    "La Victoria": {
+      "anuncios": 184,
+      "mae_usd": 18672,
+      "error_mediano_pct": 12.13,
+      "dentro_10_pct": 42.39,
+      "sesgo_mediano_pct": 7.46,
+      "cobertura_pct": 76.6
+    },
+    "Lince": {
+      "anuncios": 432,
+      "mae_usd": 21129,
+      "error_mediano_pct": 11.02,
+      "dentro_10_pct": 46.76,
+      "sesgo_mediano_pct": 1.09,
+      "cobertura_pct": 74.5
+    },
+    "Los Olivos": {
+      "anuncios": 212,
+      "mae_usd": 14539,
+      "error_mediano_pct": 13.37,
+      "dentro_10_pct": 39.15,
+      "sesgo_mediano_pct": -2.62,
+      "cobertura_pct": 74.5
+    },
+    "Magdalena": {
+      "anuncios": 627,
+      "mae_usd": 20674,
+      "error_mediano_pct": 9.77,
+      "dentro_10_pct": 51.52,
+      "sesgo_mediano_pct": 3.47,
+      "cobertura_pct": 78.9
+    },
+    "Miraflores": {
+      "anuncios": 2210,
+      "mae_usd": 28877,
+      "error_mediano_pct": 10.07,
+      "dentro_10_pct": 49.55,
+      "sesgo_mediano_pct": 1.65,
+      "cobertura_pct": 82.1
+    },
+    "Pueblo Libre": {
+      "anuncios": 499,
+      "mae_usd": 13809,
+      "error_mediano_pct": 8.1,
+      "dentro_10_pct": 60.32,
+      "sesgo_mediano_pct": 3.04,
+      "cobertura_pct": 88.4
+    },
+    "San Borja": {
+      "anuncios": 696,
+      "mae_usd": 23535,
+      "error_mediano_pct": 8.57,
+      "dentro_10_pct": 56.03,
+      "sesgo_mediano_pct": 0.14,
+      "cobertura_pct": 86.1
+    },
+    "San Isidro": {
+      "anuncios": 670,
+      "mae_usd": 30098,
+      "error_mediano_pct": 9.34,
+      "dentro_10_pct": 52.09,
+      "sesgo_mediano_pct": 1.7,
+      "cobertura_pct": 81.5
+    },
+    "San Miguel": {
+      "anuncios": 957,
+      "mae_usd": 15844,
+      "error_mediano_pct": 10.7,
+      "dentro_10_pct": 47.23,
+      "sesgo_mediano_pct": 1.57,
+      "cobertura_pct": 81.5
+    },
+    "Surco": {
+      "anuncios": 2127,
+      "mae_usd": 25853,
+      "error_mediano_pct": 11.63,
+      "dentro_10_pct": 44.33,
+      "sesgo_mediano_pct": -0.52,
+      "cobertura_pct": 76.9
+    },
+    "Surquillo": {
+      "anuncios": 692,
+      "mae_usd": 13887,
+      "error_mediano_pct": 7.85,
+      "dentro_10_pct": 59.54,
+      "sesgo_mediano_pct": 3.0,
+      "cobertura_pct": 87.9
+    }
+  }
+}
