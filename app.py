@@ -259,7 +259,7 @@ with pestana_lote:
     b.download_button("Descargar plantilla", ejemplo.to_csv(index=False).encode("utf-8-sig"),
                       "plantilla_departamentos.csv", "text/csv", width="stretch")
     try:
-        origen = pd.read_csv(archivo, sep=None, engine="python", encoding="utf-8-sig") if archivo else ejemplo
+        origen = producto.leer_csv(archivo) if archivo else ejemplo
         resultado, problemas = producto.valorar_lote(motor, origen)
     except (ValueError, UnicodeDecodeError, pd.errors.ParserError) as error:
         st.error(f"No se pudo leer el archivo. {error}")

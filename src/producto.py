@@ -1,4 +1,6 @@
 """Funciones que usa la aplicación. Sin Streamlit, para poder probarlas."""
+import io
+
 import numpy as np
 import pandas as pd
 
@@ -98,3 +100,11 @@ def valorar_lote(motor, archivo):
             for p, b, a in zip(datos["precio_pedido"], datos["bajo"], datos["alto"])
         ]
     return datos, problemas
+
+
+def leer_csv(archivo):
+    """Lee un CSV separado por coma o punto y coma. Rechaza archivos vacíos con un mensaje claro."""
+    texto = archivo.read().decode("utf-8-sig")
+    if not texto.strip():
+        raise ValueError("El archivo está vacío.")
+    return pd.read_csv(io.StringIO(texto), sep=";" if ";" in texto.splitlines()[0] else ",")

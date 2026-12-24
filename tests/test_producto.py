@@ -1,3 +1,4 @@
+import io
 import unittest
 from pathlib import Path
 
@@ -71,6 +72,11 @@ class ArtefactoTest(unittest.TestCase):
         self.assertEqual(r.lectura.iloc[0], "Por encima del rango")
         with self.assertRaisesRegex(ValueError, "superficie_m2"):
             producto.valorar_lote(self.motor, lote.drop(columns="superficie_m2"))
+
+    def test_leer_csv(self):
+        self.assertEqual(list(producto.leer_csv(io.BytesIO(b"a;b\n1,5;2\n")).columns), ["a", "b"])
+        with self.assertRaisesRegex(ValueError, "vac"):
+            producto.leer_csv(io.BytesIO(b" \n"))
 
 
 if __name__ == "__main__":
