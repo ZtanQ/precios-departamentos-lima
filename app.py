@@ -37,7 +37,17 @@ st.markdown(
 
 @st.cache_resource(show_spinner="Cargando el modelo...")
 def cargar_motor(_modificado):
-    return joblib.load(ARTEFACTO)
+    motor = joblib.load(ARTEFACTO)
+    # Con pocas filas, repartir el bosque entre procesos tarda más que calcularlo.
+    motor["ensamble"].pipe_rf.steps[-1][1].n_jobs = 1
+    return motor
+
+
+@st.cache_data(max_entries=500, show_spinner=False)
+def valorar(_motor, modificado, X, escenarios):
+    """Estimación, aportes y escenarios de un departamento. Se guarda para no repetir el cálculo."""
+    precios = producto.estimar(_motor, pd.concat([X, escenarios], ignore_index=True)).round(-2)
+    return precios.iloc[0], aportes(_motor, X)[1], precios.precio.iloc[1:].tolist()
 
 
 if not ARTEFACTO.exists():
@@ -46,7 +56,8 @@ if not ARTEFACTO.exists():
     st.code("python scripts/entrenar_artefacto.py", language="bash")
     st.stop()
 
-motor = cargar_motor(ARTEFACTO.stat().st_mtime)
+modificado = ARTEFACTO.stat().st_mtime
+motor = cargar_motor(modificado)
 if "calibracion" not in motor:
     st.error("El modelo guardado es de una versión anterior. Vuelve a generarlo:")
     st.code("python scripts/entrenar_artefacto.py", language="bash")
@@ -138,7 +149,13 @@ with pestana_uno:
         "banos": float(banos), "garajes": float(garajes), "antiguedad_anios": float(antiguedad),
     }])
     fila = X.iloc[0]
-    e = producto.estimar(motor, X).iloc[0].round(-2)
+    opciones = {"Una cochera más": ("garajes", garajes + 1), "Un baño más": ("banos", banos + 1),
+                "10 m² más": ("superficie_m2", superficie + 10), "De estreno": ("antiguedad_anios", 0)}
+    if antiguedad == 0:
+        opciones.pop("De estreno")
+        opciones["Con 10 años"] = ("antiguedad_anios", 10)
+    escenarios = pd.concat([X.assign(**{c: float(v)}) for c, v in opciones.values()], ignore_index=True)
+    e, efecto, precios = valorar(motor, modificado, X, escenarios)
 
     with salida:
         st.markdown(
@@ -173,7 +190,6 @@ with pestana_uno:
     porque, parecidos = st.columns([1, 1.25], gap="large")
     with porque:
         st.subheader("Qué mueve el precio por m²")
-        _, efecto = aportes(motor, X)
         st.altair_chart(grafico_aportes(efecto), width="stretch")
         st.caption("Efecto de cada característica frente al anuncio promedio. Los efectos se multiplican entre sí. "
                    "Muestran lo que aprendió el modelo, no una causa.")
@@ -195,13 +211,6 @@ with pestana_uno:
             st.caption(f"Anuncios reales en {distrito} de los últimos cuatro trimestres. La fuente no incluye dirección.")
 
     st.subheader("Si el departamento fuera distinto")
-    opciones = {"Una cochera más": ("garajes", garajes + 1), "Un baño más": ("banos", banos + 1),
-                "10 m² más": ("superficie_m2", superficie + 10), "De estreno": ("antiguedad_anios", 0)}
-    if antiguedad == 0:
-        opciones.pop("De estreno")
-        opciones["Con 10 años"] = ("antiguedad_anios", 10)
-    escenarios = pd.concat([X.assign(**{c: float(v)}) for c, v in opciones.values()], ignore_index=True)
-    precios = producto.estimar(motor, escenarios).precio.round(-2)
     for columna, nombre, precio in zip(st.columns(4), opciones, precios):
         cambio = precio - e.precio
         columna.metric(nombre, dolares(precio), f"{'-' if cambio < 0 else '+'}US$ {abs(cambio):,.0f}",

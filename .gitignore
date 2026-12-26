@@ -15,9 +15,10 @@ data/raw/*.xlsx
 data/processed/*
 !data/processed/.gitkeep
 
-# Modelos entrenados (se regeneran ejecutando los notebooks)
+# Solo se versiona el modelo que usa la aplicación
 models/*
 !models/.gitkeep
+!models/modelo_inmobiliario_tf1.joblib
 
 # Sistema operativo y editores
 .DS_Store

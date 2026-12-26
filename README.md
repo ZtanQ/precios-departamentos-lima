@@ -50,21 +50,21 @@ Las cifras salen de [`reports/producto/metricas.json`](reports/producto/metricas
 
 ## Cómo ejecutarlo
 
-Requiere Python 3.12 o superior.
+Requiere Python 3.12 o superior. El modelo ya viene incluido.
 
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 # source .venv/bin/activate     # Linux o Mac
 pip install -r requirements.txt
-
-python scripts/entrenar_artefacto.py   # una sola vez, alrededor de un minuto
 streamlit run app.py
 ```
 
 Pruebas: `python -m unittest discover -s tests`
 
-También hay un `Dockerfile` que entrena durante la construcción:
+Para entrenar de nuevo y actualizar las cifras: `python scripts/entrenar_artefacto.py`. Para los cuadernos, instala `requirements-analisis.txt`.
+
+Con Docker:
 
 ```bash
 docker build -t tasador-lima .
@@ -95,5 +95,7 @@ Proyecto del curso Data Mining Tools, UPC, 2026.
 - **Guido Yair Abel Jeri Saldaña:** interpretabilidad con SHAP y diagnóstico de errores.
 - **José Guillermo Melgar Puertas:** separación temporal, Optuna y calibración del ensamble.
 - **Piero Marcos Contreras Albornoz:** aplicación en Streamlit y documentación.
+
+Después del curso, Gabriel agregó por su cuenta el rango calibrado, el ajuste de mercado, la explicación por característica y la aplicación actual.
 
 El detalle académico está en [`docs/README_academico.md`](docs/README_academico.md) y en `reports/`.

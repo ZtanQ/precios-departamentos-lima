@@ -1,0 +1,7 @@
+# Cuadernos y experimentos.
+-r requirements.txt
+matplotlib==3.9.2
+seaborn==0.13.2
+openpyxl==3.1.5
+jupyter==1.1.1
+optuna==5.1.0

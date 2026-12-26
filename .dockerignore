@@ -3,7 +3,7 @@ venv/
 .git/
 __pycache__/
 *.py[cod]
-models/*.joblib
+models/clusterer_tf1.joblib
 data/processed/*.parquet
 data/raw/*.xlsx
 notebooks/
